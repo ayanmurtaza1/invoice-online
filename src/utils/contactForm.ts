@@ -58,8 +58,8 @@ export function validateContactInput(fields: ContactFormFields): ContactValidati
     errors.subject = 'Subject must be 120 characters or fewer.';
   }
 
-  if (message.length < 10) {
-    errors.message = 'Please write at least 10 characters in your message.';
+  if (message.length < 3) {
+    errors.message = 'Please write at least 3 characters in your message.';
   } else if (message.length > MESSAGE_MAX_LENGTH) {
     errors.message = `Message must be ${MESSAGE_MAX_LENGTH} characters or fewer.`;
   }
