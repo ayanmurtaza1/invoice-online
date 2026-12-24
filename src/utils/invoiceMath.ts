@@ -430,7 +430,7 @@ export function createEmptyLineItem(defaultTaxable = true): LineItem {
     description: '',
     details: '',
     sku: '',
-    unit: 'hrs',
+    unit: '',
     quantity: 1,
     rate: 0,
     discountPercent: 0,

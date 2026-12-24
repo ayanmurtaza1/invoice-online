@@ -374,7 +374,19 @@ export function SeoContentSection({ onNavigate }: SeoContentSectionProps) {
             <p>
               &copy; {new Date().getFullYear()} {SITE_CONFIG.brandName}. All rights reserved.
             </p>
-            <p>Saved locally in your browser &middot; PDF &amp; print ready</p>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2.5">
+              <span>Saved locally in your browser &middot; PDF &amp; print ready</span>
+              <span className="hidden sm:inline text-slate-300" aria-hidden="true">
+                &bull;
+              </span>
+              <span>
+                Made with{' '}
+                <span role="img" aria-label="love">
+                  ❤️
+                </span>{' '}
+                by <span className="font-medium text-slate-700">Ayan</span>
+              </span>
+            </div>
           </div>
         </div>
       </footer>

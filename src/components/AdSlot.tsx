@@ -47,10 +47,12 @@ export function AdSlot({ slotId, format = 'auto', className = '' }: AdSlotProps)
     return null;
   }
 
+  const minHeightClass = format === 'rectangle' ? 'min-h-[200px]' : 'min-h-[100px]';
+
   return (
     <aside
       aria-label="Advertisement"
-      className={`no-print w-full flex flex-col items-center justify-center my-6 min-h-[100px] ${className}`}
+      className={`no-print w-full flex flex-col items-center justify-center ${minHeightClass} ${className || 'my-6'}`}
     >
       <span className="text-[11px] text-slate-400 mb-1.5">Advertisement</span>
       <ins

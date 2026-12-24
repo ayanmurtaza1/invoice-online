@@ -2,15 +2,18 @@ import { useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  Building2,
   Calculator,
   ChevronDown,
   ChevronUp,
   Copy,
   CreditCard,
   Download,
+  Eye,
   FileText,
   Mail,
   PanelLeftOpen,
+  PencilLine,
   Pipette,
   Plus,
   Printer,
@@ -65,18 +68,26 @@ const TEMPLATES: { id: TemplateId; label: string }[] = [
   { id: 'classic', label: 'Classic' },
 ];
 
-const UNIT_OPTIONS = ['hrs', 'unit', 'fixed', 'day', 'month', 'item'];
+const UNIT_OPTIONS: { value: string; label: string }[] = [
+  { value: '', label: 'None (number only)' },
+  { value: 'hrs', label: 'hrs' },
+  { value: 'unit', label: 'unit' },
+  { value: 'fixed', label: 'fixed' },
+  { value: 'day', label: 'day' },
+  { value: 'month', label: 'month' },
+  { value: 'item', label: 'item' },
+];
 
 const inputClass =
   'w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg placeholder:text-slate-400 focus:border-[#0F4C3A] focus:ring-2 focus:ring-[#0F4C3A]/15 focus:outline-none transition-colors';
 
 const labelClass = 'block text-xs font-medium text-slate-600 mb-1.5';
 
-const sectionHeadingClass =
-  'inline-flex items-center gap-2.5 text-[15px] font-bold tracking-tight text-slate-900 font-display';
+const sectionCardClass =
+  'rounded-xl border border-slate-200 bg-white overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.03)]';
 
 const sectionIconClass =
-  'w-7 h-7 rounded-lg bg-[#F4F7F6] text-[#0F4C3A] border border-[#E2EBE7] inline-flex items-center justify-center shrink-0';
+  'w-6 h-6 rounded-md bg-white text-[#0F4C3A] border border-[#DCE6E2] inline-flex items-center justify-center shrink-0';
 
 const STATUS_DOT_COLOR: Record<Invoice['status'], string> = {
   draft: 'bg-slate-400',
@@ -90,6 +101,30 @@ function RequiredMark() {
     <span className="text-rose-600 font-semibold ml-0.5" aria-hidden="true">
       *
     </span>
+  );
+}
+
+interface SectionHeaderProps {
+  step: string;
+  icon: React.ReactNode;
+  title: string;
+  right?: React.ReactNode;
+}
+
+function SectionHeader({ step, icon, title, right }: SectionHeaderProps) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-5 py-3 bg-[#F8FAFC] border-b border-slate-200/80">
+      <h2 className="inline-flex items-center gap-2.5 text-sm sm:text-[15px] font-bold tracking-tight text-slate-900 font-display min-w-0">
+        <span className={sectionIconClass} aria-hidden="true">
+          {icon}
+        </span>
+        <span className="font-mono text-[11px] font-medium text-slate-400 tabular-nums">
+          {step}
+        </span>
+        <span className="truncate">{title}</span>
+      </h2>
+      {right && <div className="flex items-center gap-2.5 flex-wrap">{right}</div>}
+    </div>
   );
 }
 
@@ -115,6 +150,11 @@ export function InvoiceEditor({
   const [showShipTo, setShowShipTo] = useState(Boolean(invoice.shipTo.trim()));
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
   const [catalogChoice, setCatalogChoice] = useState<string>('');
+
+  const switchTab = (tab: 'edit' | 'preview') => {
+    setMobileTab(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const totals = useMemo(() => calculateInvoiceTotals(invoice), [invoice]);
 
@@ -308,48 +348,63 @@ export function InvoiceEditor({
           </div>
         </div>
 
-        {/* Mobile/Tablet Edit vs Preview Toggle */}
-        <div className="flex xl:hidden items-center gap-1 p-1 mt-3 bg-slate-100 rounded-lg w-full max-w-sm">
+        {/* Edit vs Live Preview Tab Switcher (all devices: mobile, tablet & desktop) */}
+        <div
+          role="tablist"
+          aria-label="Editor view"
+          className="flex items-center gap-1.5 p-1 mt-3 bg-slate-100 border border-slate-200/80 rounded-xl w-full max-w-sm"
+        >
           <button
             type="button"
-            onClick={() => setMobileTab('edit')}
-            className={`flex-1 py-1.5 px-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+            role="tab"
+            aria-selected={mobileTab === 'edit'}
+            onClick={() => switchTab('edit')}
+            className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
               mobileTab === 'edit'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-slate-900 border border-slate-200/80 shadow-sm'
+                : 'text-slate-600 border border-transparent hover:text-slate-900'
             }`}
           >
-            Edit Details
+            <PencilLine className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Edit Details</span>
           </button>
           <button
             type="button"
-            onClick={() => setMobileTab('preview')}
-            className={`flex-1 py-1.5 px-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap tabular-nums ${
+            role="tab"
+            aria-selected={mobileTab === 'preview'}
+            onClick={() => switchTab('preview')}
+            className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold rounded-lg transition-all whitespace-nowrap tabular-nums cursor-pointer ${
               mobileTab === 'preview'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-[#0F4C3A] text-white border border-[#0F4C3A] shadow-sm'
+                : 'bg-[#EDF4F1] text-[#0F4C3A] border border-[#CFE2DA] hover:bg-[#DFECE7]'
             }`}
           >
-            Live Preview ·{' '}
-            <span className="font-mono text-[#0F4C3A]">
-              {formatCurrency(totals.balanceDue, invoice.currency)}
+            <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Live Preview</span>
+            <span
+              className={`font-mono text-[11px] ${
+                mobileTab === 'preview' ? 'text-emerald-100' : 'text-[#0F4C3A]/85'
+              }`}
+            >
+              · {formatCurrency(totals.balanceDue, invoice.currency)}
             </span>
           </button>
         </div>
       </header>
 
-      {/* Main Split Workspace */}
-      <div className="flex-1 grid grid-cols-1 xl:grid-cols-[minmax(440px,1fr)_minmax(460px,1.06fr)] min-h-0">
-        {/* Left: Form Editor */}
+      {/* Main Workspace (single clean column toggled via Edit Details / Live Preview tabs) */}
+      <div className="flex-1 min-h-0">
+        {/* Form Editor */}
         <div
-          className={`bg-white xl:border-r border-slate-200 px-4 sm:px-7 py-6 space-y-8 no-print ${
-            mobileTab === 'preview' ? 'hidden xl:block' : 'block'
+          className={`bg-[#F6F7F8] px-3 sm:px-6 py-4 sm:py-6 no-print ${
+            mobileTab === 'preview' ? 'hidden' : 'block'
           }`}
         >
+          <div className="max-w-3xl mx-auto space-y-4 sm:space-y-5">
           {errorCount > 0 && (
             <div
               role="alert"
-              className="px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 space-y-1"
+              className="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 space-y-1"
             >
               <p className="font-semibold">Please fix the following before saving:</p>
               <ul className="list-disc pl-4 space-y-0.5">
@@ -360,11 +415,14 @@ export function InvoiceEditor({
             </div>
           )}
 
-          {/* Appearance & Quick Actions */}
-          <section className="pb-6 border-b border-slate-200 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-4">
+          {/* Compact Appearance & Quick Actions Toolbar */}
+          <section
+            aria-label="Template, accent color, and quick actions"
+            className="rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] space-y-3"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className={labelClass}>Template</p>
+                <p className="text-[11px] font-medium text-slate-500 mb-1.5">Template</p>
                 <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
                   {TEMPLATES.map((tpl) => (
                     <button
@@ -384,8 +442,8 @@ export function InvoiceEditor({
               </div>
 
               <div>
-                <p className={labelClass}>Accent color</p>
-                <div className="flex items-center gap-2">
+                <p className="text-[11px] font-medium text-slate-500 mb-1.5">Accent color</p>
+                <div className="flex items-center gap-2 py-0.5">
                   {ACCENT_SWATCHES.map((swatch) => {
                     const active = invoice.accentColor.toLowerCase() === swatch.hex.toLowerCase();
                     return (
@@ -431,7 +489,7 @@ export function InvoiceEditor({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-100">
               <button
                 type="button"
                 onClick={onDuplicate}
@@ -458,15 +516,20 @@ export function InvoiceEditor({
             </div>
           </section>
 
-          {/* Invoice Metadata */}
-          <section className="pb-6 border-b border-slate-200 space-y-4">
-            <h2 className={sectionHeadingClass}>
-              <span className={sectionIconClass} aria-hidden="true">
-                <FileText className="w-3.5 h-3.5" />
-              </span>
-              Invoice details
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* 01 · Invoice Metadata */}
+          <section className={sectionCardClass}>
+            <SectionHeader
+              step="01"
+              icon={<FileText className="w-3.5 h-3.5" />}
+              title="Invoice details"
+              right={
+                <span className="hidden sm:inline text-[11px] text-slate-400">
+                  <span className="text-rose-600 font-semibold">*</span> required
+                </span>
+              }
+            />
+            <div className="p-4 sm:p-5 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label htmlFor="inv-number" className={labelClass}>
                   Invoice number
@@ -500,7 +563,7 @@ export function InvoiceEditor({
               </div>
 
               <div>
-                <label htmlFor="inv-status" className={`${labelClass} inline-flex items-center gap-1.5`}>
+                <label htmlFor="inv-status" className="flex items-center gap-1.5 text-xs font-medium text-slate-600 mb-1.5">
                   Status
                   <span
                     className={`w-2 h-2 rounded-full ${STATUS_DOT_COLOR[invoice.status]}`}
@@ -589,45 +652,50 @@ export function InvoiceEditor({
                 )}
               </div>
             </div>
+            </div>
           </section>
 
-          {/* From & Bill To */}
-          <section className="pb-6 border-b border-slate-200 space-y-5">
-            {/* Collapsible From summary */}
-            <div>
-              <div className="flex items-center justify-between gap-2">
-                <h2 className={sectionHeadingClass}>
-                  <span className={sectionIconClass} aria-hidden="true">
-                    <UserRound className="w-3.5 h-3.5" />
-                  </span>
-                  From
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setShowFromEdit((v) => !v)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F4C3A] hover:underline whitespace-nowrap"
-                >
-                  {showFromEdit ? 'Done editing' : 'Edit sender'}
-                  {showFromEdit ? (
-                    <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-                  ) : (
-                    <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-                  )}
-                </button>
-              </div>
+          {/* 02 · From & Bill To */}
+          <section className={sectionCardClass}>
+            <SectionHeader
+              step="02"
+              icon={<UserRound className="w-3.5 h-3.5" />}
+              title="From & Bill to"
+            />
+            <div className="p-4 sm:p-5 space-y-4">
+              {/* Sender sub-card */}
+              <div className="rounded-lg border border-slate-200/90 bg-[#F9FBFA] p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
+                    <Building2 className="w-3.5 h-3.5 text-[#0F4C3A]" aria-hidden="true" />
+                    From (Your business)
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowFromEdit((v) => !v)}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F4C3A] hover:underline whitespace-nowrap"
+                  >
+                    {showFromEdit ? 'Done editing' : 'Edit sender'}
+                    {showFromEdit ? (
+                      <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
 
-              {!showFromEdit ? (
-                <p className="mt-1.5 text-sm text-slate-600">
-                  <span className="font-medium text-slate-900">
-                    {invoice.from.name || 'No business name set'}
-                  </span>
-                  {invoice.from.email ? ` · ${invoice.from.email}` : ''}
-                  {invoice.from.taxId
-                    ? ` · ${invoice.from.taxIdLabel || 'Tax ID'}: ${invoice.from.taxId}`
-                    : ''}
-                </p>
-              ) : (
-                <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {!showFromEdit ? (
+                  <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                    <span className="font-semibold text-slate-900">
+                      {invoice.from.name || 'No business name set'}
+                    </span>
+                    {invoice.from.email ? ` · ${invoice.from.email}` : ''}
+                    {invoice.from.taxId
+                      ? ` · ${invoice.from.taxIdLabel || 'Tax ID'}: ${invoice.from.taxId}`
+                      : ''}
+                  </p>
+                ) : (
+                  <div className="mt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label htmlFor="from-name" className={labelClass}>
                       Business name
@@ -691,36 +759,34 @@ export function InvoiceEditor({
                   </div>
                 </div>
               )}
-            </div>
-
-            {/* Bill To */}
-            <div className="pt-2 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className={sectionHeadingClass}>
-                  <span className={sectionIconClass} aria-hidden="true">
-                    <UserRound className="w-3.5 h-3.5" />
-                  </span>
-                  Bill to
-                </h2>
-                <div className="flex items-center gap-2">
-                  <label htmlFor="select-saved-client" className="sr-only">
-                    Choose saved client
-                  </label>
-                  <select
-                    id="select-saved-client"
-                    value={invoice.clientId ?? ''}
-                    onChange={(e) => handleSelectClient(e.target.value)}
-                    className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:border-[#0F4C3A] focus:outline-none"
-                  >
-                    <option value="">Choose saved client...</option>
-                    {clients.map((client) => (
-                      <option key={client.id} value={client.id}>
-                        {client.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
               </div>
+
+              {/* Client sub-card */}
+              <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
+                    <UserRound className="w-3.5 h-3.5 text-[#0F4C3A]" aria-hidden="true" />
+                    Bill to (Client)
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="select-saved-client" className="sr-only">
+                      Choose saved client
+                    </label>
+                    <select
+                      id="select-saved-client"
+                      value={invoice.clientId ?? ''}
+                      onChange={(e) => handleSelectClient(e.target.value)}
+                      className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:border-[#0F4C3A] focus:outline-none"
+                    >
+                      <option value="">Choose saved client...</option>
+                      {clients.map((client) => (
+                        <option key={client.id} value={client.id}>
+                          {client.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
@@ -835,64 +901,76 @@ export function InvoiceEditor({
                 )}
               </div>
             </div>
+            </div>
           </section>
 
-          {/* Line Items */}
-          <section className="pb-6 border-b border-slate-200 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className={sectionHeadingClass}>
-                <span className={sectionIconClass} aria-hidden="true">
-                  <ReceiptText className="w-3.5 h-3.5" />
-                </span>
-                Line items
-              </h2>
-              {catalog.length > 0 && (
-                <div>
-                  <label htmlFor="add-catalog-item" className="sr-only">
-                    Add item from catalog
-                  </label>
-                  <select
-                    id="add-catalog-item"
-                    value={catalogChoice}
-                    onChange={(e) => addCatalogItem(e.target.value)}
-                    className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg focus:border-[#0F4C3A] focus:outline-none"
-                  >
-                    <option value="">Insert from catalog...</option>
-                    {catalog.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} — {formatCurrency(c.rate, invoice.currency)}
-                      </option>
-                    ))}
-                  </select>
+          {/* 03 · Line Items */}
+          <section className={sectionCardClass}>
+            <SectionHeader
+              step="03"
+              icon={<ReceiptText className="w-3.5 h-3.5" />}
+              title="Line items"
+              right={
+                <>
+                  <span className="font-mono text-xs text-slate-500 tabular-nums whitespace-nowrap">
+                    {invoice.items.length} {invoice.items.length === 1 ? 'item' : 'items'} ·{' '}
+                    <span className="font-semibold text-slate-900">
+                      {formatCurrency(totals.subtotal, invoice.currency)}
+                    </span>
+                  </span>
+                  {catalog.length > 0 && (
+                    <div>
+                      <label htmlFor="add-catalog-item" className="sr-only">
+                        Add item from catalog
+                      </label>
+                      <select
+                        id="add-catalog-item"
+                        value={catalogChoice}
+                        onChange={(e) => addCatalogItem(e.target.value)}
+                        className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg focus:border-[#0F4C3A] focus:outline-none"
+                      >
+                        <option value="">Insert from catalog...</option>
+                        {catalog.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name} — {formatCurrency(c.rate, invoice.currency)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </>
+              }
+            />
+
+            <div className="p-4 sm:p-5 space-y-3.5">
+              {validationErrors.items && (
+                <p className="text-xs text-red-600">{validationErrors.items}</p>
+              )}
+
+              {invoice.items.length > 0 && (
+                <div className="hidden sm:grid grid-cols-12 gap-2.5 text-[11px] font-medium text-slate-500 px-3.5 pb-0.5">
+                  <span className="col-span-5">Description</span>
+                  <span className="col-span-2 text-right">Qty</span>
+                  <span className="col-span-3 text-right">Rate</span>
+                  <span className="col-span-2 text-right">Amount</span>
                 </div>
               )}
-            </div>
 
-            {validationErrors.items && (
-              <p className="text-xs text-red-600">{validationErrors.items}</p>
-            )}
-
-            {invoice.items.length > 0 && (
-              <div className="hidden sm:grid grid-cols-12 gap-2.5 text-[11px] font-medium text-slate-500 px-0.5 -mb-2">
-                <span className="col-span-5">Description</span>
-                <span className="col-span-2 text-right">Qty</span>
-                <span className="col-span-3 text-right">Rate</span>
-                <span className="col-span-2 text-right">Amount</span>
-              </div>
-            )}
-
-            <div className="divide-y divide-slate-200 border-t border-b border-slate-200">
-              {invoice.items.length === 0 ? (
-                <div className="py-8 text-center text-sm text-slate-500">
-                  No line items yet. Add one below or insert from your catalog.
-                </div>
-              ) : (
-                invoice.items.map((item, idx) => {
-                  const lineCalc = totals.lines[idx];
-                  const isExpanded = expandedItemId === item.id;
-                  return (
-                    <div key={item.id} className="py-4 space-y-3">
-                      <div className="grid grid-cols-12 gap-2.5 items-start">
+              <div className="space-y-3">
+                {invoice.items.length === 0 ? (
+                  <div className="py-8 text-center text-sm text-slate-500 rounded-lg border border-dashed border-slate-200 bg-slate-50/60">
+                    No line items yet. Add one below or insert from your catalog.
+                  </div>
+                ) : (
+                  invoice.items.map((item, idx) => {
+                    const lineCalc = totals.lines[idx];
+                    const isExpanded = expandedItemId === item.id;
+                    return (
+                      <div
+                        key={item.id}
+                        className="rounded-lg border border-slate-200 bg-[#FCFDFD] p-3.5 space-y-3 focus-within:border-[#0F4C3A]/45 focus-within:bg-white transition-colors"
+                      >
+                        <div className="grid grid-cols-12 gap-2.5 items-start">
                         <div className="col-span-12 sm:col-span-5">
                           <label htmlFor={`item-desc-${item.id}`} className="block sm:sr-only text-[11px] text-slate-500 mb-1">
                             Item {idx + 1} description
@@ -908,8 +986,8 @@ export function InvoiceEditor({
                         </div>
 
                         <div className="col-span-3 sm:col-span-2">
-                          <label htmlFor={`item-qty-${item.id}`} className="block sm:sr-only text-[11px] text-slate-500 mb-1">
-                            Item {idx + 1} quantity
+                          <label htmlFor={`item-qty-${item.id}`} className="block sm:sr-only text-[11px] text-slate-500 mb-1 whitespace-nowrap">
+                            Qty<span className="sr-only"> (item {idx + 1})</span>
                           </label>
                           <input
                             id={`item-qty-${item.id}`}
@@ -925,8 +1003,8 @@ export function InvoiceEditor({
                         </div>
 
                         <div className="col-span-4 sm:col-span-3">
-                          <label htmlFor={`item-rate-${item.id}`} className="block sm:sr-only text-[11px] text-slate-500 mb-1">
-                            Item {idx + 1} unit rate
+                          <label htmlFor={`item-rate-${item.id}`} className="block sm:sr-only text-[11px] text-slate-500 mb-1 whitespace-nowrap">
+                            Rate<span className="sr-only"> (item {idx + 1})</span>
                           </label>
                           <input
                             id={`item-rate-${item.id}`}
@@ -1011,7 +1089,7 @@ export function InvoiceEditor({
                       </div>
 
                       {isExpanded && (
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-200/80">
                           <div className="sm:col-span-3">
                             <label htmlFor={`item-details-${item.id}`} className={labelClass}>
                               Extended notes
@@ -1049,8 +1127,8 @@ export function InvoiceEditor({
                               className={inputClass}
                             >
                               {UNIT_OPTIONS.map((u) => (
-                                <option key={u} value={u}>
-                                  {u}
+                                <option key={u.value || 'none'} value={u.value}>
+                                  {u.label}
                                 </option>
                               ))}
                             </select>
@@ -1082,26 +1160,26 @@ export function InvoiceEditor({
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={addBlankItem}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 text-xs font-semibold text-[#0F4C3A] bg-[#EDF4F1] border border-[#D8E7E1] hover:bg-[#DFECE7] rounded-lg transition-colors whitespace-nowrap"
-            >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              Add line item
-            </button>
+              <button
+                type="button"
+                onClick={addBlankItem}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 text-xs font-semibold text-[#0F4C3A] bg-[#EDF4F1] border border-[#CFE2DA] hover:bg-[#DFECE7] rounded-lg transition-colors whitespace-nowrap"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                Add line item
+              </button>
+            </div>
           </section>
 
-          {/* Discounts, Tax, Fees & Deposit */}
-          <section className="pb-6 border-b border-slate-200 space-y-5">
-            <h2 className={sectionHeadingClass}>
-              <span className={sectionIconClass} aria-hidden="true">
-                <Calculator className="w-3.5 h-3.5" />
-              </span>
-              Taxes, discounts &amp; totals
-            </h2>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* 04 · Discounts, Tax, Fees & Deposit */}
+          <section className={sectionCardClass}>
+            <SectionHeader
+              step="04"
+              icon={<Calculator className="w-3.5 h-3.5" />}
+              title="Taxes, discounts & totals"
+            />
+            <div className="p-4 sm:p-5 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <div className="flex items-center justify-between gap-2 min-h-[24px] mb-1.5">
                   <label htmlFor="inv-discount-val" className="text-xs font-medium text-slate-600">
@@ -1242,7 +1320,7 @@ export function InvoiceEditor({
             {/* Live Calculation Breakdown */}
             <dl
               data-testid="editor-totals-breakdown"
-              className="pt-4 border-t border-slate-200 space-y-2 text-sm"
+              className="rounded-lg bg-[#F8FAFC] border border-slate-200/90 p-4 space-y-2 text-sm"
             >
               <div className="flex items-center justify-between gap-4">
                 <dt className="text-slate-500">Subtotal</dt>
@@ -1299,20 +1377,20 @@ export function InvoiceEditor({
                   {formatCurrency(totals.balanceDue, invoice.currency)}
                 </dd>
               </div>
-            </dl>
+              </dl>
+            </div>
           </section>
 
-          {/* Payment Instructions & Notes */}
-          <section className="space-y-4 pb-6">
-            <h2 className={sectionHeadingClass}>
-              <span className={sectionIconClass} aria-hidden="true">
-                <CreditCard className="w-3.5 h-3.5" />
-              </span>
-              Payment &amp; notes
-            </h2>
-
-            <div>
-              <label htmlFor="inv-bank" className={labelClass}>
+          {/* 05 · Payment Instructions & Notes */}
+          <section className={sectionCardClass}>
+            <SectionHeader
+              step="05"
+              icon={<CreditCard className="w-3.5 h-3.5" />}
+              title="Payment & notes"
+            />
+            <div className="p-4 sm:p-5 space-y-4">
+              <div>
+                <label htmlFor="inv-bank" className={labelClass}>
                 Bank / transfer details
               </label>
               <textarea
@@ -1350,40 +1428,95 @@ export function InvoiceEditor({
               />
             </div>
 
-            <div>
-              <label htmlFor="inv-notes" className={labelClass}>
-                Notes to client
-              </label>
-              <textarea
-                id="inv-notes"
-                rows={2}
-                value={invoice.notes}
-                onChange={(e) => patch({ notes: e.target.value })}
-                className={inputClass}
-                placeholder="Thank you for your business."
-              />
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="inv-notes" className={labelClass}>
+                    Notes to client
+                  </label>
+                  <textarea
+                    id="inv-notes"
+                    rows={2}
+                    value={invoice.notes}
+                    onChange={(e) => patch({ notes: e.target.value })}
+                    className={inputClass}
+                    placeholder="Thank you for your business."
+                  />
+                </div>
 
-            <div>
-              <label htmlFor="inv-terms-text" className={labelClass}>
-                Terms &amp; conditions
-              </label>
-              <textarea
-                id="inv-terms-text"
-                rows={2}
-                value={invoice.terms}
-                onChange={(e) => patch({ terms: e.target.value })}
-                className={inputClass}
-                placeholder="Payment window, late fees, return policy..."
-              />
+                <div>
+                  <label htmlFor="inv-terms-text" className={labelClass}>
+                    Terms &amp; conditions
+                  </label>
+                  <textarea
+                    id="inv-terms-text"
+                    rows={2}
+                    value={invoice.terms}
+                    onChange={(e) => patch({ terms: e.target.value })}
+                    className={inputClass}
+                    placeholder="Payment window, late fees, return policy..."
+                  />
+                </div>
+              </div>
             </div>
           </section>
+
+          {/* Bottom Action Bar right after Section 05 */}
+          <section
+            aria-label="Finish and export invoice"
+            className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          >
+            <div className="flex items-center justify-between sm:block gap-3">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                Balance due
+              </p>
+              <p className="font-mono text-base sm:text-lg font-bold text-[#0F4C3A] tabular-nums">
+                {formatCurrency(totals.balanceDue, invoice.currency)}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => switchTab('preview')}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 text-xs font-semibold text-[#0F4C3A] bg-[#EDF4F1] border border-[#CFE2DA] rounded-lg hover:bg-[#DFECE7] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Live Preview</span>
+              </button>
+              <button
+                type="button"
+                onClick={onPrint}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Print</span>
+              </button>
+              <button
+                type="button"
+                onClick={onDownloadPdf}
+                disabled={isExportingPdf}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 text-xs font-semibold text-[#0F4C3A] bg-white border border-[#0F4C3A]/35 rounded-lg hover:bg-[#EDF4F1] hover:border-[#0F4C3A]/50 disabled:opacity-60 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{isExportingPdf ? 'Exporting...' : 'PDF'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onSave}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 text-xs font-semibold text-white bg-[#0F4C3A] rounded-lg hover:bg-[#0B3A2C] active:scale-[0.99] transition-all whitespace-nowrap cursor-pointer"
+              >
+                <Save className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{isSaved ? 'Save Changes' : 'Save Invoice'}</span>
+              </button>
+            </div>
+          </section>
+          </div>
         </div>
 
-        {/* Right: Live Paper Preview */}
+        {/* Live Paper Preview (always available for print) */}
         <div
-          className={`bg-[#F1F3F5] px-4 sm:px-8 py-6 sm:py-8 xl:sticky xl:top-[57px] xl:h-[calc(100vh-57px)] xl:overflow-y-auto ${
-            mobileTab === 'edit' ? 'hidden xl:block' : 'block'
+          className={`bg-[#F1F3F5] px-4 sm:px-8 py-6 sm:py-8 min-h-[calc(100vh-120px)] ${
+            mobileTab === 'edit' ? 'hidden print:block' : 'block'
           }`}
         >
           <div>

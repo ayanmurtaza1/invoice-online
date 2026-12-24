@@ -35,6 +35,7 @@ export const SITE_CONFIG = {
     slots: {
       belowWorkspace: '',
       footerBanner: '',
+      sidebarRect: '',
     },
   },
 };

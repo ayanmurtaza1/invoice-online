@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { NavView } from '../types/invoice';
 import { SITE_CONFIG } from '../config/site';
+import { AdSlot } from './AdSlot';
 
 interface SidebarProps {
   activeView: NavView;
@@ -143,6 +144,15 @@ export function Sidebar({
           );
         })}
       </nav>
+
+      {/* Desktop-only future AdSense rectangle slot (stays hidden until configured) */}
+      <div className="hidden lg:block px-3 pb-3 shrink-0">
+        <AdSlot
+          slotId={SITE_CONFIG.adsense.slots.sidebarRect}
+          format="rectangle"
+          className="my-0"
+        />
+      </div>
 
       <div className="px-5 py-4 border-t border-slate-200 text-xs text-slate-500">
         {overdueCount > 0 ? (

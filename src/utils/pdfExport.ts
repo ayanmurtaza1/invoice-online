@@ -1,8 +1,20 @@
 import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import autoTable, { type CellDef } from 'jspdf-autotable';
 import QRCode from 'qrcode';
-import type { Invoice } from '../types/invoice';
-import { calculateInvoiceTotals, formatCurrency, formatDateShort, resolveInvoiceStatus } from './invoiceMath';
+import { CURRENCIES, type Invoice } from '../types/invoice';
+import { calculateInvoiceTotals, formatDateShort, resolveInvoiceStatus } from './invoiceMath';
+
+const PDF_CURRENCY_PREFIX: Record<Invoice['currency'], string> = {
+  USD: '$',
+  EUR: 'EUR ',
+  GBP: 'GBP ',
+  CAD: 'CA$',
+  AUD: 'A$',
+  INR: 'INR ',
+  JPY: 'JPY ',
+  SGD: 'S$',
+  AED: 'AED ',
+};
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '');
@@ -14,10 +26,24 @@ function hexToRgb(hex: string): [number, number, number] {
   ];
 }
 
+/** Normalizes whitespace and strips invisible Unicode spaces that break jsPDF spacing. */
+function pdfSafeText(value: string): string {
+  return value.replace(/[\u00A0\u2007\u202F]/g, ' ').replace(/\r/g, '');
+}
+
+/** Formats currency using guaranteed ASCII symbols so built-in PDF fonts never garble or stretch text. */
 function pdfSafeCurrency(amount: number, currency: Invoice['currency']): string {
-  // jsPDF built-in Helvetica handles ASCII reliably; replace non-ASCII symbols like ₹ if needed
-  const formatted = formatCurrency(amount, currency);
-  return formatted.replace(/₹/g, 'INR ');
+  const meta = CURRENCIES[currency] ?? CURRENCIES.USD;
+  const prefix = PDF_CURRENCY_PREFIX[meta.code] ?? `${meta.code} `;
+  const safeVal = Number.isFinite(amount) ? amount : 0;
+  const sign = safeVal < 0 ? '-' : '';
+  const absVal = Math.abs(safeVal);
+  const locale = meta.code === 'INR' ? 'en-IN' : 'en-US';
+  const formattedNumber = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: meta.decimals,
+    maximumFractionDigits: meta.decimals,
+  }).format(absVal);
+  return `${sign}${prefix}${pdfSafeText(formattedNumber)}`;
 }
 
 export async function exportInvoicePdf(invoice: Invoice): Promise<void> {
@@ -30,7 +56,6 @@ export async function exportInvoicePdf(invoice: Invoice): Promise<void> {
   const totals = calculateInvoiceTotals(invoice);
   const status = resolveInvoiceStatus(invoice);
 
-  // Subtle top bar on executive template
   if (invoice.template === 'executive') {
     doc.setFillColor(accent[0], accent[1], accent[2]);
     doc.rect(0, 0, pageWidth, 8, 'F');
@@ -38,22 +63,30 @@ export async function exportInvoicePdf(invoice: Invoice): Promise<void> {
 
   let y = 48;
 
-  // Logo + Business Name
+  // Logo + Business Name (with clear gutter below logo and before right metadata column)
+  const rightMetaWidth = 205;
+  const maxLeftHeaderWidth = contentWidth - rightMetaWidth - 18;
   let leftX = margin;
+  let hasLogo = false;
   if (invoice.logoDataUrl && /^data:image\/(png|jpeg|jpg|webp);base64,/i.test(invoice.logoDataUrl)) {
     try {
       const format = invoice.logoDataUrl.includes('png') ? 'PNG' : 'JPEG';
-      doc.addImage(invoice.logoDataUrl, format, leftX, y - 6, 38, 38);
-      leftX += 48;
+      doc.addImage(invoice.logoDataUrl, format, leftX, y - 6, 36, 36);
+      leftX += 46;
+      hasLogo = true;
     } catch {
       // Ignore unreadable image format
     }
   }
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(17);
+  doc.setFontSize(16);
   doc.setTextColor(17, 24, 39);
-  doc.text(invoice.from.name || 'Your Business', leftX, y + 10);
+  const bizName = pdfSafeText(invoice.from.name || 'Your Business');
+  const bizNameMaxWidth = Math.max(120, maxLeftHeaderWidth - (hasLogo ? 46 : 0));
+  const bizNameLines: string[] = doc.splitTextToSize(bizName, bizNameMaxWidth);
+  doc.text(bizNameLines, leftX, y + 10);
+  const bizNameBottomY = y + 10 + (bizNameLines.length - 1) * 18;
 
   // Right header: INVOICE + number
   doc.setFont('helvetica', 'bold');
@@ -61,12 +94,12 @@ export async function exportInvoicePdf(invoice: Invoice): Promise<void> {
   doc.setTextColor(accent[0], accent[1], accent[2]);
   doc.text('INVOICE', pageWidth - margin, y + 10, { align: 'right' });
 
-  doc.setFont('courier', 'normal');
-  doc.setFontSize(10);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
   doc.setTextColor(71, 85, 105);
-  doc.text(invoice.invoiceNumber || 'DRAFT', pageWidth - margin, y + 26, { align: 'right' });
+  doc.text(pdfSafeText(invoice.invoiceNumber || 'DRAFT'), pageWidth - margin, y + 26, { align: 'right' });
 
-  // Business contact lines
+  // Business contact lines (always starts cleanly below the logo bottom edge y + 30)
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(100, 116, 139);
@@ -77,32 +110,37 @@ export async function exportInvoicePdf(invoice: Invoice): Promise<void> {
   if (invoice.from.website) fromLines.push(invoice.from.website);
   if (invoice.from.taxId) fromLines.push(`${invoice.from.taxIdLabel || 'Tax ID'}: ${invoice.from.taxId}`);
 
-  let fromY = y + 32;
-  for (const line of fromLines) {
-    doc.text(line, margin, fromY);
-    fromY += 12;
+  let fromY = hasLogo ? Math.max(y + 44, bizNameBottomY + 20) : Math.max(y + 26, bizNameBottomY + 14);
+  for (const rawLine of fromLines) {
+    const wrapped: string[] = doc.splitTextToSize(pdfSafeText(rawLine), maxLeftHeaderWidth);
+    doc.text(wrapped, margin, fromY);
+    fromY += wrapped.length * 12;
   }
 
-  // Right metadata lines
+  // Right metadata lines (wide column + wrapped values so labels never overlap values)
   const metaItems: [string, string][] = [
     ['Status', status.charAt(0).toUpperCase() + status.slice(1)],
     ['Issued', formatDateShort(invoice.issueDate)],
     ['Due Date', formatDateShort(invoice.dueDate)],
   ];
   if (invoice.referenceNumber) {
-    metaItems.push(['Reference', invoice.referenceNumber]);
+    metaItems.push(['Reference', pdfSafeText(invoice.referenceNumber)]);
   }
 
-  let metaY = y + 48;
+  const metaLabelX = pageWidth - margin - rightMetaWidth;
+  const metaValMaxWidth = rightMetaWidth - 62;
+  let metaY = y + 44;
   for (const [label, val] of metaItems) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(100, 116, 139);
-    doc.text(label, pageWidth - margin - 108, metaY);
+    doc.text(label, metaLabelX, metaY);
+
     doc.setFont('helvetica', 'bold');
     doc.setTextColor(17, 24, 39);
-    doc.text(val, pageWidth - margin, metaY, { align: 'right' });
-    metaY += 14;
+    const valLines: string[] = doc.splitTextToSize(val, metaValMaxWidth);
+    doc.text(valLines, pageWidth - margin, metaY, { align: 'right' });
+    metaY += Math.max(1, valLines.length) * 12 + 2;
   }
 
   y = Math.max(fromY, metaY) + 14;
@@ -113,13 +151,18 @@ export async function exportInvoicePdf(invoice: Invoice): Promise<void> {
   doc.line(margin, y, pageWidth - margin, y);
   y += 20;
 
-  // Bill To & optional Ship To
+  // Bill To, optional Ship To & Balance Due
+  const hasShipTo = Boolean(invoice.shipTo.trim());
+  const billMaxWidth = hasShipTo ? contentWidth * 0.34 : contentWidth * 0.58;
+  const shipX = margin + contentWidth * 0.38;
+  const shipMaxWidth = contentWidth * 0.28;
+
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   doc.setTextColor(100, 116, 139);
   doc.text('BILL TO', margin, y);
-  if (invoice.shipTo.trim()) {
-    doc.text('SHIP TO', margin + contentWidth * 0.42, y);
+  if (hasShipTo) {
+    doc.text('SHIP TO', shipX, y);
   }
   doc.text('BALANCE DUE', pageWidth - margin, y, { align: 'right' });
 
@@ -127,14 +170,25 @@ export async function exportInvoicePdf(invoice: Invoice): Promise<void> {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
   doc.setTextColor(17, 24, 39);
-  doc.text(invoice.billTo.name || 'Client Name', margin, y);
+  const clientNameLines: string[] = doc.splitTextToSize(
+    pdfSafeText(invoice.billTo.name || 'Client Name'),
+    billMaxWidth
+  );
+  doc.text(clientNameLines, margin, y);
 
-  doc.setFont('courier', 'bold');
-  doc.setFontSize(17);
+  // Auto-fit Balance Due font size so even large totals stay inside the right margin
+  const balanceText = pdfSafeCurrency(totals.balanceDue, invoice.currency);
+  let balanceFontSize = 16;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(balanceFontSize);
+  while (balanceFontSize > 11 && doc.getTextWidth(balanceText) > 155) {
+    balanceFontSize -= 1;
+    doc.setFontSize(balanceFontSize);
+  }
   doc.setTextColor(accent[0], accent[1], accent[2]);
-  doc.text(pdfSafeCurrency(totals.balanceDue, invoice.currency), pageWidth - margin, y + 4, { align: 'right' });
+  doc.text(balanceText, pageWidth - margin, y + 3, { align: 'right' });
 
-  let billY = y + 14;
+  let billY = y + clientNameLines.length * 13 + 2;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(71, 85, 105);
@@ -143,40 +197,59 @@ export async function exportInvoicePdf(invoice: Invoice): Promise<void> {
   if (invoice.billTo.email) billLines.push(invoice.billTo.email);
   if (invoice.billTo.phone) billLines.push(invoice.billTo.phone);
   if (invoice.billTo.taxId) billLines.push(`Tax ID: ${invoice.billTo.taxId}`);
-  for (const line of billLines) {
-    doc.text(line, margin, billY);
-    billY += 12;
+  for (const rawLine of billLines) {
+    const wrapped: string[] = doc.splitTextToSize(pdfSafeText(rawLine), billMaxWidth);
+    doc.text(wrapped, margin, billY);
+    billY += wrapped.length * 12;
   }
 
   let shipY = y;
-  if (invoice.shipTo.trim()) {
+  if (hasShipTo) {
     const shipLines = invoice.shipTo.split('\n').filter(Boolean);
-    for (const line of shipLines) {
-      doc.text(line, margin + contentWidth * 0.42, shipY);
-      shipY += 12;
+    for (const rawLine of shipLines) {
+      const wrapped: string[] = doc.splitTextToSize(pdfSafeText(rawLine), shipMaxWidth);
+      doc.text(wrapped, shipX, shipY);
+      shipY += wrapped.length * 12;
     }
   }
 
   y = Math.max(billY, shipY) + 18;
 
-  // Line items table
+  // Line items table with explicit right-aligned headers matching right-aligned values
   const hasAnyLineDiscount = invoice.items.some((item) => item.discountPercent > 0);
-  const headRow = hasAnyLineDiscount
-    ? ['Description', 'Qty', 'Rate', 'Disc.', 'Amount']
-    : ['Description', 'Qty', 'Rate', 'Amount'];
+  const headRow: CellDef[] = hasAnyLineDiscount
+    ? [
+        { content: 'Description', styles: { halign: 'left' } },
+        { content: 'Qty', styles: { halign: 'right' } },
+        { content: 'Rate', styles: { halign: 'right' } },
+        { content: 'Disc.', styles: { halign: 'right' } },
+        { content: 'Amount', styles: { halign: 'right' } },
+      ]
+    : [
+        { content: 'Description', styles: { halign: 'left' } },
+        { content: 'Qty', styles: { halign: 'right' } },
+        { content: 'Rate', styles: { halign: 'right' } },
+        { content: 'Amount', styles: { halign: 'right' } },
+      ];
 
   const bodyRows = invoice.items.map((item, idx) => {
     const lineCalc = totals.lines[idx];
-    const descParts = [item.description || 'Untitled item'];
-    if (item.details.trim()) descParts.push(item.details.trim());
-    if (item.sku.trim()) descParts.push(`SKU: ${item.sku.trim()}`);
+    const descParts = [pdfSafeText(item.description || 'Untitled item')];
+    if (item.details.trim()) descParts.push(pdfSafeText(item.details.trim()));
+    if (item.sku.trim()) descParts.push(`SKU: ${pdfSafeText(item.sku.trim())}`);
     const descText = descParts.join('\n');
-    const qtyLabel = item.unit ? `${item.quantity} ${item.unit}` : String(item.quantity);
+    const qtyLabel = item.unit ? `${item.quantity} ${pdfSafeText(item.unit)}` : String(item.quantity);
     const amountLabel = pdfSafeCurrency(lineCalc ? lineCalc.net : 0, invoice.currency);
     const rateLabel = pdfSafeCurrency(item.rate, invoice.currency);
 
     if (hasAnyLineDiscount) {
-      return [descText, qtyLabel, rateLabel, item.discountPercent > 0 ? `${item.discountPercent}%` : '—', amountLabel];
+      return [
+        descText,
+        qtyLabel,
+        rateLabel,
+        item.discountPercent > 0 ? `${item.discountPercent}%` : '-',
+        amountLabel,
+      ];
     }
     return [descText, qtyLabel, rateLabel, amountLabel];
   });
@@ -192,6 +265,7 @@ export async function exportInvoicePdf(invoice: Invoice): Promise<void> {
         ? {
             fillColor: [255, 255, 255],
             textColor: [100, 116, 139],
+            font: 'helvetica',
             fontSize: 8,
             fontStyle: 'bold',
             cellPadding: { top: 6, bottom: 6, left: 4, right: 4 },
@@ -201,56 +275,72 @@ export async function exportInvoicePdf(invoice: Invoice): Promise<void> {
         : {
             fillColor: accent,
             textColor: [255, 255, 255],
+            font: 'helvetica',
             fontSize: 8.5,
             fontStyle: 'bold',
             cellPadding: { top: 8, bottom: 8, left: 8, right: 8 },
           },
     bodyStyles: {
+      font: 'helvetica',
       fontSize: 8.5,
       textColor: [30, 41, 59],
-      cellPadding: { top: 8, bottom: 8, left: invoice.template === 'minimal' ? 4 : 8, right: invoice.template === 'minimal' ? 4 : 8 },
+      overflow: 'linebreak',
+      cellPadding: {
+        top: 8,
+        bottom: 8,
+        left: invoice.template === 'minimal' ? 4 : 8,
+        right: invoice.template === 'minimal' ? 4 : 8,
+      },
       lineColor: [226, 232, 240],
     },
     alternateRowStyles: invoice.template === 'minimal' ? undefined : { fillColor: [248, 250, 252] },
     columnStyles: hasAnyLineDiscount
       ? {
-          0: { cellWidth: contentWidth * 0.48 },
-          1: { halign: 'right' },
-          2: { halign: 'right' },
-          3: { halign: 'right' },
-          4: { halign: 'right', fontStyle: 'bold' },
+          0: { cellWidth: contentWidth * 0.41 },
+          1: { cellWidth: contentWidth * 0.13, halign: 'right' },
+          2: { cellWidth: contentWidth * 0.17, halign: 'right' },
+          3: { cellWidth: contentWidth * 0.11, halign: 'right' },
+          4: { cellWidth: contentWidth * 0.18, halign: 'right', fontStyle: 'bold' },
         }
       : {
-          0: { cellWidth: contentWidth * 0.56 },
-          1: { halign: 'right' },
-          2: { halign: 'right' },
-          3: { halign: 'right', fontStyle: 'bold' },
+          0: { cellWidth: contentWidth * 0.48 },
+          1: { cellWidth: contentWidth * 0.15, halign: 'right' },
+          2: { cellWidth: contentWidth * 0.18, halign: 'right' },
+          3: { cellWidth: contentWidth * 0.19, halign: 'right', fontStyle: 'bold' },
         },
   });
 
   const finalTableY = (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? y + 60;
-  let bottomY = finalTableY + 22;
+  let bottomY = finalTableY + 24;
 
   if (bottomY > pageHeight - 170) {
     doc.addPage();
     bottomY = 48;
   }
 
-  // Totals block (right column)
-  const totalsX = pageWidth - margin - 200;
+  // Totals block (right column, clean Helvetica figures, wrapped labels)
+  const totalsWidth = 228;
+  const totalsX = pageWidth - margin - totalsWidth;
+  const totalLabelMaxWidth = 128;
+
   const drawTotalRow = (label: string, value: string, bold = false, highlight = false) => {
-    if (highlight) {
-      doc.setFillColor(248, 250, 252);
-      doc.rect(totalsX - 8, bottomY - 12, 208, 22, 'F');
-    }
     doc.setFont('helvetica', bold ? 'bold' : 'normal');
     doc.setFontSize(bold ? 10 : 8.5);
+    const labelLines: string[] = doc.splitTextToSize(pdfSafeText(label), totalLabelMaxWidth);
+    const rowHeight = Math.max(18, labelLines.length * 12 + 6);
+
+    if (highlight) {
+      doc.setFillColor(244, 249, 247);
+      doc.rect(totalsX - 10, bottomY - 13, totalsWidth + 18, rowHeight + 4, 'F');
+    }
+
     doc.setTextColor(highlight ? accent[0] : 71, highlight ? accent[1] : 85, highlight ? accent[2] : 105);
-    doc.text(label, totalsX, bottomY);
-    doc.setFont('courier', bold ? 'bold' : 'normal');
+    doc.text(labelLines, totalsX, bottomY);
+
+    doc.setFont('helvetica', bold ? 'bold' : 'normal');
     doc.setTextColor(highlight ? accent[0] : 17, highlight ? accent[1] : 24, highlight ? accent[2] : 39);
     doc.text(value, pageWidth - margin, bottomY, { align: 'right' });
-    bottomY += 18;
+    bottomY += rowHeight;
   };
 
   drawTotalRow('Subtotal', pdfSafeCurrency(totals.subtotal, invoice.currency));
@@ -267,23 +357,28 @@ export async function exportInvoicePdf(invoice: Invoice): Promise<void> {
     );
   }
   if (totals.shippingAmount > 0) {
-    drawTotalRow(invoice.shippingLabel || 'Additional fee', pdfSafeCurrency(totals.shippingAmount, invoice.currency));
+    drawTotalRow(
+      invoice.shippingLabel || 'Additional fee',
+      pdfSafeCurrency(totals.shippingAmount, invoice.currency)
+    );
   }
 
+  // Clean divider with breathing room above Total
   doc.setDrawColor(203, 213, 225);
   doc.setLineWidth(0.75);
-  doc.line(totalsX, bottomY - 8, pageWidth - margin, bottomY - 8);
-  bottomY += 4;
+  doc.line(totalsX, bottomY - 10, pageWidth - margin, bottomY - 10);
+  bottomY += 6;
 
   drawTotalRow('Total', pdfSafeCurrency(totals.grandTotal, invoice.currency), true);
   if (totals.amountPaid > 0) {
     drawTotalRow('Paid / Deposit', `-${pdfSafeCurrency(totals.amountPaid, invoice.currency)}`);
   }
+  bottomY += 4;
   drawTotalRow('Balance Due', pdfSafeCurrency(totals.balanceDue, invoice.currency), true, true);
 
-  // Payment details & QR code (left column alongside totals)
-  let leftY = finalTableY + 22;
-  const maxLeftWidth = contentWidth - 224;
+  // Payment details & QR code (left column with clear gap from totals)
+  let leftY = finalTableY + 24;
+  const maxLeftWidth = contentWidth - totalsWidth - 28;
 
   if (invoice.bankDetails.trim()) {
     doc.setFont('helvetica', 'bold');
@@ -294,9 +389,9 @@ export async function exportInvoicePdf(invoice: Invoice): Promise<void> {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(51, 65, 85);
-    const wrapped = doc.splitTextToSize(invoice.bankDetails.trim(), maxLeftWidth);
+    const wrapped: string[] = doc.splitTextToSize(pdfSafeText(invoice.bankDetails.trim()), maxLeftWidth);
     doc.text(wrapped, margin, leftY);
-    leftY += wrapped.length * 11 + 10;
+    leftY += wrapped.length * 11 + 12;
   }
 
   if (invoice.showQrCode && invoice.paymentLink.trim()) {
@@ -309,12 +404,16 @@ export async function exportInvoicePdf(invoice: Invoice): Promise<void> {
       if (leftY + 64 < pageHeight - 40) {
         doc.addImage(qrDataUrl, 'PNG', margin, leftY, 56, 56);
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(7.5);
+        doc.setFontSize(8);
         doc.setTextColor(17, 24, 39);
         doc.text('Scan to pay online', margin + 64, leftY + 22);
         doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
         doc.setTextColor(100, 116, 139);
-        const linkLines = doc.splitTextToSize(invoice.paymentLink.trim(), Math.max(80, maxLeftWidth - 68));
+        const linkLines: string[] = doc.splitTextToSize(
+          pdfSafeText(invoice.paymentLink.trim()),
+          Math.max(80, maxLeftWidth - 68)
+        );
         doc.text(linkLines.slice(0, 2), margin + 64, leftY + 34);
         leftY += 68;
       }
@@ -343,7 +442,7 @@ export async function exportInvoicePdf(invoice: Invoice): Promise<void> {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.5);
       doc.setTextColor(51, 65, 85);
-      const notesWrapped = doc.splitTextToSize(invoice.notes.trim(), contentWidth);
+      const notesWrapped: string[] = doc.splitTextToSize(pdfSafeText(invoice.notes.trim()), contentWidth);
       doc.text(notesWrapped, margin, footerY);
       footerY += notesWrapped.length * 11 + 12;
     }
@@ -357,7 +456,7 @@ export async function exportInvoicePdf(invoice: Invoice): Promise<void> {
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8);
       doc.setTextColor(100, 116, 139);
-      const termsWrapped = doc.splitTextToSize(invoice.terms.trim(), contentWidth);
+      const termsWrapped: string[] = doc.splitTextToSize(pdfSafeText(invoice.terms.trim()), contentWidth);
       doc.text(termsWrapped, margin, footerY);
     }
   }
