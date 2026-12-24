@@ -1,0 +1,23 @@
+# InvoiceOnline
+
+> Free browser-based online invoice generator and PDF maker for freelancers, contractors, and small businesses. Create itemized invoices with automatic tax and discount calculations, multi-currency support, payment QR codes, and local browser persistence—with zero account registration.
+
+Base URL: https://invoiceonline.vercel.app/
+
+## Core Application
+- [Free Online Invoice Generator](https://invoiceonline.vercel.app/): Create, preview, print, and download crisp vector PDF invoices locally in your browser.
+- [Invoicing Guides Hub](https://invoiceonline.vercel.app/guides): Practical reads on invoice structure, tax modes, payment terms, overdue follow-ups, and multi-currency billing.
+
+## Invoicing Guides
+- [How to Create a Professional Invoice](https://invoiceonline.vercel.app/guides/how-to-create-a-professional-invoice): Essential invoice fields, sequential numbering practices, and PDF export tips.
+- [Freelance Invoicing Checklist](https://invoiceonline.vercel.app/guides/freelance-invoicing-checklist): Pre-send billing checklist to avoid payment delays and keep clean records.
+- [Inclusive vs. Exclusive Tax on Invoices](https://invoiceonline.vercel.app/guides/inclusive-vs-exclusive-tax): Clear VAT, GST, and sales tax calculation examples and side-by-side numbers.
+- [Invoice Payment Terms Explained](https://invoiceonline.vercel.app/guides/invoice-payment-terms-explained): Comparison of Due on Receipt, Net 7, Net 14, Net 30, and Net 60 terms.
+- [How to Handle Overdue Invoices](https://invoiceonline.vercel.app/guides/how-to-handle-overdue-invoices): Polite, structured 4-step reminder timeline for recovering late balances.
+- [Invoicing International Clients](https://invoiceonline.vercel.app/guides/multi-currency-invoicing-tips): Multi-currency billing, SWIFT/IBAN details, and unambiguous date formatting.
+
+## Company & Policies
+- [About InvoiceOnline](https://invoiceonline.vercel.app/about): How InvoiceOnline works and why invoice records stay private in browser localStorage.
+- [Privacy Policy](https://invoiceonline.vercel.app/privacy-policy): Browser-local storage guarantees and future advertising cookie disclosures.
+- [Terms of Service](https://invoiceonline.vercel.app/terms-of-service): Terms for using the InvoiceOnline generator and local backup responsibilities.
+- [Contact Us](https://invoiceonline.vercel.app/contact): Send feedback, bug reports, or feature requests to the InvoiceOnline team.

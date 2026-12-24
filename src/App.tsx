@@ -23,6 +23,7 @@ import {
   type InvoiceValidationErrors,
 } from './utils/invoiceMath';
 import { downloadTextFile, loadPersistedState, savePersistedState } from './utils/storage';
+import { resolveAppRoute } from './utils/routes';
 import { trackPageView } from './utils/analytics';
 import { Sidebar } from './components/Sidebar';
 import { InvoiceEditor } from './components/InvoiceEditor';
@@ -48,16 +49,13 @@ const InfoPage = lazy(() =>
 const GuidesPage = lazy(() =>
   import('./components/GuidesPage').then((m) => ({ default: m.GuidesPage }))
 );
-
-const INFO_ROUTES = new Set<string>(['/about', '/privacy-policy', '/terms-of-service', '/contact']);
+const NotFoundPage = lazy(() =>
+  import('./components/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
+);
 
 function readAppRoute(): AppRoute {
   if (typeof window === 'undefined') return '/';
-  const cleaned = window.location.pathname.replace(/\/+$/, '') || '/';
-  if (cleaned === '/guides' || cleaned.startsWith('/guides/')) {
-    return cleaned as AppRoute;
-  }
-  return INFO_ROUTES.has(cleaned) ? (cleaned as InfoRoute) : '/';
+  return resolveAppRoute(window.location.pathname);
 }
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
@@ -138,6 +136,19 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (route === '/404') {
+      document.title = `404 Page Not Found – ${SITE_CONFIG.brandName}`;
+      upsertMeta('name', 'robots', 'noindex, nofollow');
+      upsertMeta(
+        'name',
+        'description',
+        'The page you requested could not be found on InvoiceOnline.'
+      );
+      return;
+    }
+
+    upsertMeta('name', 'robots', 'index, follow, max-image-preview:large');
+
     // Individual guide articles set their own SEO metadata, JSON-LD, and analytics inside GuidesPage
     if (route.startsWith('/guides/')) {
       return;
@@ -479,6 +490,15 @@ export default function App() {
     setValidationErrors({});
     showToast('All local data cleared');
   }, [showToast]);
+
+  if (route === '/404') {
+    const requestedPath = typeof window !== 'undefined' ? window.location.pathname : '/404';
+    return (
+      <Suspense fallback={<ViewFallback />}>
+        <NotFoundPage requestedPath={requestedPath} onNavigate={navigate} />
+      </Suspense>
+    );
+  }
 
   if (route === '/guides' || route.startsWith('/guides/')) {
     return (

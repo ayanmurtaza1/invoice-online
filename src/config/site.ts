@@ -5,7 +5,7 @@ export interface FaqItem {
 
 export type InfoRoute = '/about' | '/privacy-policy' | '/terms-of-service' | '/contact';
 export type StaticRoute = '/' | '/guides' | InfoRoute;
-export type AppRoute = StaticRoute | `/guides/${string}`;
+export type AppRoute = StaticRoute | `/guides/${string}` | '/404';
 
 export interface PageSeoMeta {
   path: StaticRoute;
