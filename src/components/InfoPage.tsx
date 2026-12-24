@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, Check, Copy, Mail } from 'lucide-react';
 import { FOOTER_LINKS, SITE_CONFIG, type AppRoute, type InfoRoute } from '../config/site';
+import { ContactForm } from './ContactForm';
 
 interface InfoPageProps {
   route: InfoRoute;
@@ -256,46 +257,42 @@ export function InfoPage({ route, onNavigate }: InfoPageProps) {
               </p>
             </header>
 
-            <section className="p-6 rounded-xl border border-slate-200 bg-slate-50/70 space-y-4">
-              <h2 className="text-lg font-semibold text-slate-900 font-display">Email support</h2>
-              {SITE_CONFIG.contactEmail ? (
-                <>
-                  <p className="text-sm text-slate-600">
-                    Send us an email directly. We review messages regularly and aim to respond within 1–2 business days.
-                  </p>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <a
-                      href={`mailto:${SITE_CONFIG.contactEmail}?subject=InvoiceOnline%20Inquiry`}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-[#0F4C3A] rounded-lg hover:bg-[#0B3A2C] transition-colors whitespace-nowrap"
-                    >
-                      <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      {SITE_CONFIG.contactEmail}
-                    </a>
-                    <button
-                      type="button"
-                      onClick={handleCopyEmail}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
-                          Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                          Copy email
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </>
-              ) : (
+            <ContactForm />
+
+            {SITE_CONFIG.contactEmail && (
+              <section className="p-6 rounded-xl border border-slate-200 bg-white space-y-4">
+                <h2 className="text-lg font-semibold text-slate-900 font-display">Direct email</h2>
                 <p className="text-sm text-slate-600">
-                  Our direct support email will be listed here once {SITE_CONFIG.brandName} connects its custom domain. In the meantime, check the FAQ on the homepage for quick answers about local browser storage, taxes, and PDF exports.
+                  Prefer your email app? Write to us directly and we aim to respond within 1–2 business days.
                 </p>
-              )}
-            </section>
+                <div className="flex flex-wrap items-center gap-3">
+                  <a
+                    href={`mailto:${SITE_CONFIG.contactEmail}?subject=InvoiceOnline%20Inquiry`}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
+                  >
+                    <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    {SITE_CONFIG.contactEmail}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-700" aria-hidden="true" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                        Copy email
+                      </>
+                    )}
+                  </button>
+                </div>
+              </section>
+            )}
 
             <section className="space-y-3">
               <h2 className="text-xl font-semibold text-slate-900 font-display">

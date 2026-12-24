@@ -24,6 +24,14 @@ export const SITE_CONFIG = {
   analytics: {
     measurementId: '',
   },
+  // EmailJS contact form — leave empty until configured.
+  // Alternatively set VITE_EMAILJS_SERVICE_ID, VITE_EMAILJS_TEMPLATE_ID, and
+  // VITE_EMAILJS_PUBLIC_KEY in Vercel Environment Variables (never add your Private Key).
+  emailjs: {
+    serviceId: '',
+    templateId: '',
+    publicKey: '',
+  },
   // Google AdSense settings — leave empty until your account is approved.
   // Once approved, paste your publisher ID (e.g. 'ca-pub-1234567890123456') and ad slot IDs.
   adsense: {
