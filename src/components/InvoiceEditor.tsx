@@ -2,17 +2,22 @@ import { useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  Calculator,
   ChevronDown,
   ChevronUp,
   Copy,
+  CreditCard,
   Download,
+  FileText,
   Mail,
   PanelLeftOpen,
   Pipette,
   Plus,
   Printer,
+  ReceiptText,
   Save,
   Trash2,
+  UserRound,
 } from 'lucide-react';
 import {
   ACCENT_SWATCHES,
@@ -66,6 +71,27 @@ const inputClass =
   'w-full px-3 py-2 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg placeholder:text-slate-400 focus:border-[#0F4C3A] focus:ring-2 focus:ring-[#0F4C3A]/15 focus:outline-none transition-colors';
 
 const labelClass = 'block text-xs font-medium text-slate-600 mb-1.5';
+
+const sectionHeadingClass =
+  'inline-flex items-center gap-2.5 text-[15px] font-bold tracking-tight text-slate-900 font-display';
+
+const sectionIconClass =
+  'w-7 h-7 rounded-lg bg-[#F4F7F6] text-[#0F4C3A] border border-[#E2EBE7] inline-flex items-center justify-center shrink-0';
+
+const STATUS_DOT_COLOR: Record<Invoice['status'], string> = {
+  draft: 'bg-slate-400',
+  sent: 'bg-blue-600',
+  partial: 'bg-amber-500',
+  paid: 'bg-emerald-600',
+};
+
+function RequiredMark() {
+  return (
+    <span className="text-rose-600 font-semibold ml-0.5" aria-hidden="true">
+      *
+    </span>
+  );
+}
 
 export function InvoiceEditor({
   invoice,
@@ -212,7 +238,7 @@ export function InvoiceEditor({
       {/* Top Action Bar */}
       <header className="lg:sticky lg:top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 sm:px-6 py-3 no-print">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             {showSidebarToggle && onShowSidebar && (
               <button
                 type="button"
@@ -224,11 +250,31 @@ export function InvoiceEditor({
                 <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
               </button>
             )}
-            <h1 className="text-base sm:text-lg font-semibold text-slate-900 font-display truncate">
+            <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 font-display truncate">
               {invoice.invoiceNumber || 'New Invoice'}
             </h1>
-            <span className="text-xs text-slate-500 whitespace-nowrap hidden sm:inline">
-              {isDirty ? 'Unsaved changes' : isSaved ? 'Saved' : 'Draft'}
+            {isDirty ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 whitespace-nowrap shrink-0">
+                <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" aria-hidden="true" />
+                <span className="sm:hidden">Unsaved</span>
+                <span className="hidden sm:inline">Unsaved changes</span>
+              </span>
+            ) : (
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-500 whitespace-nowrap shrink-0">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    isSaved ? 'bg-emerald-500' : 'bg-slate-300'
+                  }`}
+                  aria-hidden="true"
+                />
+                {isSaved ? 'Saved' : 'Draft'}
+              </span>
+            )}
+            <span className="hidden md:inline-flex items-center gap-1.5 pl-3 ml-0.5 border-l border-slate-200 text-xs whitespace-nowrap shrink-0">
+              <span className="text-slate-500">Due</span>
+              <span className="font-mono font-bold text-[#0F4C3A] tabular-nums">
+                {formatCurrency(totals.balanceDue, invoice.currency)}
+              </span>
             </span>
           </div>
 
@@ -246,7 +292,7 @@ export function InvoiceEditor({
               type="button"
               onClick={onDownloadPdf}
               disabled={isExportingPdf}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#0F4C3A] bg-white border border-[#0F4C3A]/35 rounded-lg hover:bg-[#EDF4F1] hover:border-[#0F4C3A]/50 disabled:opacity-60 transition-colors whitespace-nowrap shrink-0"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{isExportingPdf ? 'Exporting...' : 'PDF'}</span>
@@ -254,7 +300,7 @@ export function InvoiceEditor({
             <button
               type="button"
               onClick={onSave}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-[#0F4C3A] rounded-lg hover:bg-[#0B3A2C] active:scale-[0.99] transition-all whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0F4C3A] rounded-lg hover:bg-[#0B3A2C] active:scale-[0.99] transition-all whitespace-nowrap shrink-0"
             >
               <Save className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{isSaved ? 'Save Changes' : 'Save Invoice'}</span>
@@ -263,11 +309,11 @@ export function InvoiceEditor({
         </div>
 
         {/* Mobile/Tablet Edit vs Preview Toggle */}
-        <div className="flex xl:hidden items-center gap-1 p-1 mt-3 bg-slate-100 rounded-lg w-full max-w-xs">
+        <div className="flex xl:hidden items-center gap-1 p-1 mt-3 bg-slate-100 rounded-lg w-full max-w-sm">
           <button
             type="button"
             onClick={() => setMobileTab('edit')}
-            className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`flex-1 py-1.5 px-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
               mobileTab === 'edit'
                 ? 'bg-white text-slate-900 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
@@ -278,13 +324,16 @@ export function InvoiceEditor({
           <button
             type="button"
             onClick={() => setMobileTab('preview')}
-            className={`flex-1 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`flex-1 py-1.5 px-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap tabular-nums ${
               mobileTab === 'preview'
                 ? 'bg-white text-slate-900 shadow-sm'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Live Preview
+            Live Preview ·{' '}
+            <span className="font-mono text-[#0F4C3A]">
+              {formatCurrency(totals.balanceDue, invoice.currency)}
+            </span>
           </button>
         </div>
       </header>
@@ -411,11 +460,17 @@ export function InvoiceEditor({
 
           {/* Invoice Metadata */}
           <section className="pb-6 border-b border-slate-200 space-y-4">
-            <h2 className="text-sm font-semibold text-slate-900 font-display">Invoice details</h2>
+            <h2 className={sectionHeadingClass}>
+              <span className={sectionIconClass} aria-hidden="true">
+                <FileText className="w-3.5 h-3.5" />
+              </span>
+              Invoice details
+            </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label htmlFor="inv-number" className={labelClass}>
-                  Invoice number *
+                  Invoice number
+                  <RequiredMark />
                 </label>
                 <input
                   id="inv-number"
@@ -445,8 +500,12 @@ export function InvoiceEditor({
               </div>
 
               <div>
-                <label htmlFor="inv-status" className={labelClass}>
+                <label htmlFor="inv-status" className={`${labelClass} inline-flex items-center gap-1.5`}>
                   Status
+                  <span
+                    className={`w-2 h-2 rounded-full ${STATUS_DOT_COLOR[invoice.status]}`}
+                    aria-hidden="true"
+                  />
                 </label>
                 <select
                   id="inv-status"
@@ -501,7 +560,8 @@ export function InvoiceEditor({
 
               <div>
                 <label htmlFor="inv-issue-date" className={labelClass}>
-                  Issue date *
+                  Issue date
+                  <RequiredMark />
                 </label>
                 <input
                   id="inv-issue-date"
@@ -514,7 +574,8 @@ export function InvoiceEditor({
 
               <div>
                 <label htmlFor="inv-due-date" className={labelClass}>
-                  Due date *
+                  Due date
+                  <RequiredMark />
                 </label>
                 <input
                   id="inv-due-date"
@@ -535,11 +596,16 @@ export function InvoiceEditor({
             {/* Collapsible From summary */}
             <div>
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-slate-900 font-display">From</h2>
+                <h2 className={sectionHeadingClass}>
+                  <span className={sectionIconClass} aria-hidden="true">
+                    <UserRound className="w-3.5 h-3.5" />
+                  </span>
+                  From
+                </h2>
                 <button
                   type="button"
                   onClick={() => setShowFromEdit((v) => !v)}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#0F4C3A] hover:underline whitespace-nowrap"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F4C3A] hover:underline whitespace-nowrap"
                 >
                   {showFromEdit ? 'Done editing' : 'Edit sender'}
                   {showFromEdit ? (
@@ -564,7 +630,8 @@ export function InvoiceEditor({
                 <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label htmlFor="from-name" className={labelClass}>
-                      Business name *
+                      Business name
+                      <RequiredMark />
                     </label>
                     <input
                       id="from-name"
@@ -629,7 +696,12 @@ export function InvoiceEditor({
             {/* Bill To */}
             <div className="pt-2 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-sm font-semibold text-slate-900 font-display">Bill to</h2>
+                <h2 className={sectionHeadingClass}>
+                  <span className={sectionIconClass} aria-hidden="true">
+                    <UserRound className="w-3.5 h-3.5" />
+                  </span>
+                  Bill to
+                </h2>
                 <div className="flex items-center gap-2">
                   <label htmlFor="select-saved-client" className="sr-only">
                     Choose saved client
@@ -653,7 +725,8 @@ export function InvoiceEditor({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label htmlFor="billto-name" className={labelClass}>
-                    Client name *
+                    Client name
+                    <RequiredMark />
                   </label>
                   <input
                     id="billto-name"
@@ -767,7 +840,12 @@ export function InvoiceEditor({
           {/* Line Items */}
           <section className="pb-6 border-b border-slate-200 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-slate-900 font-display">Line items</h2>
+              <h2 className={sectionHeadingClass}>
+                <span className={sectionIconClass} aria-hidden="true">
+                  <ReceiptText className="w-3.5 h-3.5" />
+                </span>
+                Line items
+              </h2>
               {catalog.length > 0 && (
                 <div>
                   <label htmlFor="add-catalog-item" className="sr-only">
@@ -829,7 +907,7 @@ export function InvoiceEditor({
                           />
                         </div>
 
-                        <div className="col-span-4 sm:col-span-2">
+                        <div className="col-span-3 sm:col-span-2">
                           <label htmlFor={`item-qty-${item.id}`} className="block sm:sr-only text-[11px] text-slate-500 mb-1">
                             Item {idx + 1} quantity
                           </label>
@@ -842,11 +920,11 @@ export function InvoiceEditor({
                             onChange={(e) =>
                               updateItem(item.id, { quantity: parseFloat(e.target.value) || 0 })
                             }
-                            className={`${inputClass} font-mono text-right tabular-nums px-2.5`}
+                            className={`${inputClass} font-mono text-right tabular-nums px-2 sm:px-2.5`}
                           />
                         </div>
 
-                        <div className="col-span-5 sm:col-span-3">
+                        <div className="col-span-4 sm:col-span-3">
                           <label htmlFor={`item-rate-${item.id}`} className="block sm:sr-only text-[11px] text-slate-500 mb-1">
                             Item {idx + 1} unit rate
                           </label>
@@ -859,12 +937,17 @@ export function InvoiceEditor({
                             onChange={(e) =>
                               updateItem(item.id, { rate: parseFloat(e.target.value) || 0 })
                             }
-                            className={`${inputClass} font-mono text-right tabular-nums px-2.5`}
+                            className={`${inputClass} font-mono text-right tabular-nums px-2 sm:px-2.5`}
                           />
                         </div>
 
-                        <div className="col-span-3 sm:col-span-2 text-right pt-2 font-mono text-xs font-medium text-slate-900 tabular-nums whitespace-nowrap">
-                          {formatCurrency(lineCalc ? lineCalc.net : 0, invoice.currency)}
+                        <div className="col-span-5 sm:col-span-2 text-right">
+                          <span className="block sm:sr-only text-[11px] text-slate-500 mb-1">
+                            Amount
+                          </span>
+                          <div className="pt-1.5 sm:pt-2 font-mono text-sm font-bold text-slate-900 tabular-nums whitespace-nowrap">
+                            {formatCurrency(lineCalc ? lineCalc.net : 0, invoice.currency)}
+                          </div>
                         </div>
                       </div>
 
@@ -1002,7 +1085,7 @@ export function InvoiceEditor({
             <button
               type="button"
               onClick={addBlankItem}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-[#0F4C3A] bg-[#EDF4F1] hover:bg-[#DFECE7] rounded-lg transition-colors whitespace-nowrap"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 text-xs font-semibold text-[#0F4C3A] bg-[#EDF4F1] border border-[#D8E7E1] hover:bg-[#DFECE7] rounded-lg transition-colors whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               Add line item
@@ -1011,7 +1094,10 @@ export function InvoiceEditor({
 
           {/* Discounts, Tax, Fees & Deposit */}
           <section className="pb-6 border-b border-slate-200 space-y-5">
-            <h2 className="text-sm font-semibold text-slate-900 font-display">
+            <h2 className={sectionHeadingClass}>
+              <span className={sectionIconClass} aria-hidden="true">
+                <Calculator className="w-3.5 h-3.5" />
+              </span>
               Taxes, discounts &amp; totals
             </h2>
 
@@ -1193,7 +1279,7 @@ export function InvoiceEditor({
                   </dd>
                 </div>
               )}
-              <div className="flex items-center justify-between gap-4 pt-2.5 border-t border-slate-200 font-semibold">
+              <div className="flex items-center justify-between gap-4 pt-3 border-t border-slate-200 text-[15px] font-bold">
                 <dt className="text-slate-900">Final total</dt>
                 <dd className="font-mono tabular-nums text-slate-900">
                   {formatCurrency(totals.grandTotal, invoice.currency)}
@@ -1202,14 +1288,14 @@ export function InvoiceEditor({
               {totals.amountPaid > 0 && (
                 <div className="flex items-center justify-between gap-4 text-xs">
                   <dt className="text-slate-500">Paid / deposit</dt>
-                  <dd className="font-mono tabular-nums text-emerald-700">
+                  <dd className="font-mono tabular-nums font-medium text-emerald-700">
                     -{formatCurrency(totals.amountPaid, invoice.currency)}
                   </dd>
                 </div>
               )}
-              <div className="flex items-center justify-between gap-4 pt-2 px-3 py-2.5 rounded-lg bg-[#F8FAFC] font-semibold">
-                <dt className="text-slate-900">Balance due</dt>
-                <dd className="font-mono tabular-nums text-[#0F4C3A]">
+              <div className="flex items-center justify-between gap-4 px-4 py-3.5 rounded-xl bg-[#F4F9F7] border border-[#CFE2DA]">
+                <dt className="text-sm font-bold text-slate-900">Balance due</dt>
+                <dd className="font-mono text-lg sm:text-xl font-bold tabular-nums text-[#0F4C3A]">
                   {formatCurrency(totals.balanceDue, invoice.currency)}
                 </dd>
               </div>
@@ -1218,7 +1304,10 @@ export function InvoiceEditor({
 
           {/* Payment Instructions & Notes */}
           <section className="space-y-4 pb-6">
-            <h2 className="text-sm font-semibold text-slate-900 font-display">
+            <h2 className={sectionHeadingClass}>
+              <span className={sectionIconClass} aria-hidden="true">
+                <CreditCard className="w-3.5 h-3.5" />
+              </span>
               Payment &amp; notes
             </h2>
 

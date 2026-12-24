@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://invoiceonline.vercel.app/sitemap.xml

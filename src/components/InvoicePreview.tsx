@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
 import type { Invoice } from '../types/invoice';
 import {
   calculateInvoiceTotals,
@@ -23,15 +22,20 @@ export function InvoicePreview({ invoice, id }: InvoicePreviewProps) {
 
   useEffect(() => {
     let cancelled = false;
-    if (!invoice.showQrCode || !invoice.paymentLink.trim()) {
+    const link = invoice.paymentLink.trim();
+    if (!invoice.showQrCode || !link) {
       setQrDataUrl('');
       return;
     }
-    QRCode.toDataURL(invoice.paymentLink.trim(), {
-      width: 144,
-      margin: 1,
-      color: { dark: '#111827', light: '#FFFFFF' },
-    })
+    import('qrcode')
+      .then((mod) => {
+        const api = mod.default ?? mod;
+        return api.toDataURL(link, {
+          width: 144,
+          margin: 1,
+          color: { dark: '#111827', light: '#FFFFFF' },
+        });
+      })
       .then((url) => {
         if (!cancelled) setQrDataUrl(url);
       })

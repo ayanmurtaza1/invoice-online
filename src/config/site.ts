@@ -22,7 +22,7 @@ export const SITE_CONFIG = {
   // Google Analytics 4 — leave empty until you create a GA4 property.
   // Alternatively set VITE_GA_MEASUREMENT_ID in Vercel Environment Variables.
   analytics: {
-    measurementId: '',
+    measurementId: 'G-DLPES8GQVT',
   },
   // EmailJS contact form — leave empty until configured.
   // Alternatively set VITE_EMAILJS_SERVICE_ID, VITE_EMAILJS_TEMPLATE_ID, and

@@ -27,6 +27,11 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // Strip ASCII control characters including CR/LF to prevent email header injection
 const CONTROL_CHARS_RE = /[\u0000-\u001F\u007F]/g;
 
+function cleanEnvValue(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value.trim().replace(/^['"]+|['"]+$/g, '').trim();
+}
+
 export function sanitizeSingleLine(value: string): string {
   return value.replace(CONTROL_CHARS_RE, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -69,27 +74,40 @@ export function validateContactInput(fields: ContactFormFields): ContactValidati
 
 export function getEmailJsConfig(): EmailJsConfig {
   const serviceId =
-    (typeof import.meta.env.VITE_EMAILJS_SERVICE_ID === 'string'
-      ? import.meta.env.VITE_EMAILJS_SERVICE_ID
-      : '') || SITE_CONFIG.emailjs.serviceId;
+    cleanEnvValue(import.meta.env.VITE_EMAILJS_SERVICE_ID) ||
+    cleanEnvValue(SITE_CONFIG.emailjs.serviceId);
   const templateId =
-    (typeof import.meta.env.VITE_EMAILJS_TEMPLATE_ID === 'string'
-      ? import.meta.env.VITE_EMAILJS_TEMPLATE_ID
-      : '') || SITE_CONFIG.emailjs.templateId;
+    cleanEnvValue(import.meta.env.VITE_EMAILJS_TEMPLATE_ID) ||
+    cleanEnvValue(SITE_CONFIG.emailjs.templateId);
   const publicKey =
-    (typeof import.meta.env.VITE_EMAILJS_PUBLIC_KEY === 'string'
-      ? import.meta.env.VITE_EMAILJS_PUBLIC_KEY
-      : '') || SITE_CONFIG.emailjs.publicKey;
+    cleanEnvValue(import.meta.env.VITE_EMAILJS_PUBLIC_KEY) ||
+    cleanEnvValue(SITE_CONFIG.emailjs.publicKey);
 
-  return {
-    serviceId: serviceId.trim(),
-    templateId: templateId.trim(),
-    publicKey: publicKey.trim(),
-  };
+  return { serviceId, templateId, publicKey };
 }
 
 export function isEmailJsConfigured(config: EmailJsConfig = getEmailJsConfig()): boolean {
   return Boolean(config.serviceId && config.templateId && config.publicKey);
+}
+
+function formatEmailJsError(status: number, rawBody: string): string {
+  const detail = sanitizeSingleLine(rawBody).slice(0, 120);
+  const lower = detail.toLowerCase();
+
+  if (status === 403 && (lower.includes('strict') || lower.includes('accesstoken') || lower.includes('non-browser'))) {
+    return 'EmailJS blocked this request (403). In EmailJS → Account → Security, disable "Require Private Key" or allow this domain.';
+  }
+  if (status === 400 || status === 404 || status === 412 || status === 422) {
+    return detail
+      ? `Email service error (${status}): ${detail}`
+      : `Email service configuration error (${status}). Double-check your Service ID, Template ID, Public Key, and To Email.`;
+  }
+  if (status === 429) {
+    return 'Too many messages sent right now. Please wait a minute and try again.';
+  }
+  return detail
+    ? `Could not send your message (${status}): ${detail}`
+    : 'Could not send your message right now. Please try again shortly.';
 }
 
 export async function sendContactEmail(
@@ -110,13 +128,28 @@ export async function sendContactEmail(
     },
   };
 
-  const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 15_000);
+
+  let response: Response;
+  try {
+    response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new Error('Request timed out. Please check your connection and try again.');
+    }
+    throw new Error('Could not reach EmailJS. Check your connection or disable ad blockers and try again.');
+  } finally {
+    window.clearTimeout(timeout);
+  }
 
   if (!response.ok) {
-    throw new Error('Could not send your message right now. Please try again shortly.');
+    const rawBody = await response.text().catch(() => '');
+    throw new Error(formatEmailJsError(response.status, rawBody));
   }
 }
