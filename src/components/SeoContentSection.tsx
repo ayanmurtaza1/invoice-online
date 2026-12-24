@@ -75,7 +75,7 @@ const HIGHLIGHTS = [
   },
 ];
 
-const PRODUCT_PATHS = new Set<AppRoute>(['/', '/about', '/contact']);
+const PRODUCT_PATHS = new Set<AppRoute>(['/', '/guides', '/about', '/contact']);
 const LEGAL_PATHS = new Set<AppRoute>(['/privacy-policy', '/terms-of-service']);
 
 export function SeoContentSection({ onNavigate }: SeoContentSectionProps) {

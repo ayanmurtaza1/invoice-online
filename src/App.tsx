@@ -9,7 +9,7 @@ import type {
   NavView,
   PersistedState,
 } from './types/invoice';
-import { PAGE_SEO, SITE_CONFIG, type AppRoute } from './config/site';
+import { PAGE_SEO, SITE_CONFIG, type AppRoute, type InfoRoute, type StaticRoute } from './config/site';
 import { createInitialState } from './data/seed';
 import {
   buildInvoicesCsv,
@@ -45,13 +45,19 @@ const SettingsView = lazy(() =>
 const InfoPage = lazy(() =>
   import('./components/InfoPage').then((m) => ({ default: m.InfoPage }))
 );
+const GuidesPage = lazy(() =>
+  import('./components/GuidesPage').then((m) => ({ default: m.GuidesPage }))
+);
 
 const INFO_ROUTES = new Set<string>(['/about', '/privacy-policy', '/terms-of-service', '/contact']);
 
 function readAppRoute(): AppRoute {
   if (typeof window === 'undefined') return '/';
   const cleaned = window.location.pathname.replace(/\/+$/, '') || '/';
-  return INFO_ROUTES.has(cleaned) ? (cleaned as AppRoute) : '/';
+  if (cleaned === '/guides' || cleaned.startsWith('/guides/')) {
+    return cleaned as AppRoute;
+  }
+  return INFO_ROUTES.has(cleaned) ? (cleaned as InfoRoute) : '/';
 }
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
@@ -132,7 +138,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const meta = PAGE_SEO[route];
+    // Individual guide articles set their own SEO metadata, JSON-LD, and analytics inside GuidesPage
+    if (route.startsWith('/guides/')) {
+      return;
+    }
+    const meta = PAGE_SEO[route as StaticRoute];
     const baseUrl = SITE_CONFIG.url || window.location.origin;
     const canonicalUrl = `${baseUrl}${route === '/' ? '/' : route}`;
     document.title = meta.title;
@@ -470,10 +480,18 @@ export default function App() {
     showToast('All local data cleared');
   }, [showToast]);
 
+  if (route === '/guides' || route.startsWith('/guides/')) {
+    return (
+      <Suspense fallback={<ViewFallback />}>
+        <GuidesPage route={route as '/guides' | `/guides/${string}`} onNavigate={navigate} />
+      </Suspense>
+    );
+  }
+
   if (route !== '/') {
     return (
       <Suspense fallback={<ViewFallback />}>
-        <InfoPage route={route} onNavigate={navigate} />
+        <InfoPage route={route as InfoRoute} onNavigate={navigate} />
       </Suspense>
     );
   }

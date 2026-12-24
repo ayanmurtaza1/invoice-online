@@ -4,10 +4,11 @@ export interface FaqItem {
 }
 
 export type InfoRoute = '/about' | '/privacy-policy' | '/terms-of-service' | '/contact';
-export type AppRoute = '/' | InfoRoute;
+export type StaticRoute = '/' | '/guides' | InfoRoute;
+export type AppRoute = StaticRoute | `/guides/${string}`;
 
 export interface PageSeoMeta {
-  path: AppRoute;
+  path: StaticRoute;
   label: string;
   title: string;
   description: string;
@@ -19,11 +20,6 @@ export const SITE_CONFIG = {
   url: '',
   contactEmail: '',
   lastUpdated: 'December 23, 2026',
-  // Google Analytics 4 — leave empty until you create a GA4 property.
-  // Alternatively set VITE_GA_MEASUREMENT_ID in Vercel Environment Variables.
-  analytics: {
-    measurementId: 'G-DLPES8GQVT',
-  },
   // EmailJS contact form — leave empty until configured.
   // Alternatively set VITE_EMAILJS_SERVICE_ID, VITE_EMAILJS_TEMPLATE_ID, and
   // VITE_EMAILJS_PUBLIC_KEY in Vercel Environment Variables (never add your Private Key).
@@ -43,13 +39,20 @@ export const SITE_CONFIG = {
   },
 };
 
-export const PAGE_SEO: Record<AppRoute, PageSeoMeta> = {
+export const PAGE_SEO: Record<StaticRoute, PageSeoMeta> = {
   '/': {
     path: '/',
     label: 'Home',
     title: 'InvoiceOnline – Free Online Invoice Generator & PDF Maker',
     description:
       'Create, customize, and download professional invoices free with InvoiceOnline. Auto tax and discount math, live preview, QR codes, and instant PDF export.',
+  },
+  '/guides': {
+    path: '/guides',
+    label: 'Guides',
+    title: 'Invoicing Guides & Tips – InvoiceOnline',
+    description:
+      'Practical invoicing guides for freelancers and small businesses: invoice checklists, inclusive vs. exclusive tax, payment terms, overdue follow-ups, and multi-currency tips.',
   },
   '/about': {
     path: '/about',
@@ -81,8 +84,9 @@ export const PAGE_SEO: Record<AppRoute, PageSeoMeta> = {
   },
 };
 
-export const FOOTER_LINKS: { path: AppRoute; label: string }[] = [
+export const FOOTER_LINKS: { path: StaticRoute; label: string }[] = [
   { path: '/', label: 'Home' },
+  { path: '/guides', label: 'Guides' },
   { path: '/about', label: 'About' },
   { path: '/privacy-policy', label: 'Privacy Policy' },
   { path: '/terms-of-service', label: 'Terms of Service' },
