@@ -1,0 +1,6 @@
+{
+  "name": "Ledgerly",
+  "description": "A responsive invoice generator with live split-screen preview, templates, client directory, item catalog, payment tracking, and PDF export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

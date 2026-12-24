@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>InvoiceOnline – Free Online Invoice Generator &amp; PDF Maker</title>
+    <meta
+      name="description"
+      content="Create, customize, and download professional invoices free with InvoiceOnline. Auto tax and discount math, live preview, QR codes, and instant PDF export."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0F4C3A" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <!-- OpenGraph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="InvoiceOnline" />
+    <meta property="og:title" content="InvoiceOnline – Free Online Invoice Generator &amp; PDF Maker" />
+    <meta
+      property="og:description"
+      content="Create, customize, and download professional invoices free with InvoiceOnline. Auto tax and discount math, live preview, QR codes, and instant PDF export."
+    />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="InvoiceOnline – Free Online Invoice Generator &amp; PDF Maker" />
+    <meta
+      name="twitter:description"
+      content="Create, customize, and download professional invoices free with InvoiceOnline. Auto tax and discount math, live preview, QR codes, and instant PDF export."
+    />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Structured Data (Schema.org) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "InvoiceOnline",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "All",
+            "description": "Free online invoice generator with live preview, automatic tax and discount calculations, client directory, saved items, payment QR codes, and PDF export.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Is InvoiceOnline completely free to use?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. You can create, customize, preview, print, and download unlimited PDF invoices without signing up or paying a fee."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Where is my invoice and client data stored?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "All business details, clients, saved items, and invoices are stored locally in your web browser using localStorage. You can also export a JSON backup anytime to move data between devices."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I calculate taxes and discounts automatically?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Enter any tax percentage with exclusive or inclusive calculation mode, toggle taxable status per line item, and apply either a flat currency discount amount or a percentage discount."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does it support multiple currencies and templates?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Choose from 9 currencies including USD, EUR, GBP, INR, CAD, AUD, JPY, SGD, and AED, along with Executive, Minimal, and Classic templates and custom accent colors."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I download a crisp PDF or print directly?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Click PDF to download a clean vector PDF with optional payment QR codes, or click Print to open a print-ready layout with navigation and controls hidden."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I track partial payments and overdue invoices?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Save any invoice and manage it from the Invoices tab. You can record partial or full payments, mark invoices paid, spot overdue balances automatically, and export all records to CSV."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body class="bg-[#F6F7F8] text-[#111827] antialiased selection:bg-[#0F4C3A]/15 selection:text-[#0F4C3A]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
