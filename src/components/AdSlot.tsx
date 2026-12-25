@@ -3,7 +3,7 @@ import { SITE_CONFIG } from '../config/site';
 
 interface AdSlotProps {
   slotId: string;
-  format?: 'auto' | 'horizontal' | 'rectangle';
+  format?: 'auto' | 'horizontal' | 'rectangle' | 'vertical';
   className?: string;
 }
 
@@ -47,7 +47,12 @@ export function AdSlot({ slotId, format = 'auto', className = '' }: AdSlotProps)
     return null;
   }
 
-  const minHeightClass = format === 'rectangle' ? 'min-h-[200px]' : 'min-h-[100px]';
+  const minHeightClass =
+    format === 'vertical'
+      ? 'min-h-[500px]'
+      : format === 'rectangle'
+        ? 'min-h-[200px]'
+        : 'min-h-[100px]';
 
   return (
     <aside

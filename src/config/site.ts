@@ -32,13 +32,24 @@ export const SITE_CONFIG = {
     publicKey: '',
   },
   // Google AdSense settings — leave empty until your account is approved.
-  // Once approved, paste your publisher ID (e.g. 'ca-pub-1234567890123456') and ad slot IDs.
+  // Once approved, set ADSENSE_* env vars in Vercel or paste your IDs directly below.
   adsense: {
-    clientId: '',
+    clientId:
+      ((import.meta as { env?: Record<string, string | undefined> }).env?.ADSENSE_CLIENT_ID ??
+        '') || '',
     slots: {
-      belowWorkspace: '',
-      footerBanner: '',
-      sidebarRect: '',
+      editorLeft:
+        ((import.meta as { env?: Record<string, string | undefined> }).env
+          ?.ADSENSE_SLOT_EDITOR_LEFT ?? '') || '',
+      editorRight:
+        ((import.meta as { env?: Record<string, string | undefined> }).env
+          ?.ADSENSE_SLOT_EDITOR_RIGHT ?? '') || '',
+      belowWorkspace:
+        ((import.meta as { env?: Record<string, string | undefined> }).env
+          ?.ADSENSE_SLOT_BELOW_WORKSPACE ?? '') || '',
+      footerBanner:
+        ((import.meta as { env?: Record<string, string | undefined> }).env
+          ?.ADSENSE_SLOT_FOOTER_BANNER ?? '') || '',
     },
   },
 };

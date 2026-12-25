@@ -84,6 +84,7 @@ function applyPrerenderMetadata(
 
 export default defineConfig(() => {
   return {
+    envPrefix: ['VITE_', 'ADSENSE_'],
     plugins: [
       react(),
       tailwindcss(),
@@ -125,6 +126,7 @@ export default defineConfig(() => {
           try {
             await build({
               configFile: false,
+              envPrefix: ['VITE_', 'ADSENSE_'],
               plugins: [react(), tailwindcss()],
               resolve: {
                 dedupe: ['react', 'react-dom'],

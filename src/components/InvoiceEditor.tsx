@@ -42,6 +42,8 @@ import {
   formatCurrency,
   type InvoiceValidationErrors,
 } from '../utils/invoiceMath';
+import { SITE_CONFIG } from '../config/site';
+import { AdSlot } from './AdSlot';
 import { InvoicePreview } from './InvoicePreview';
 
 interface InvoiceEditorProps {
@@ -272,6 +274,9 @@ export function InvoiceEditor({
   }, [invoice, totals.balanceDue, totals.grandTotal]);
 
   const errorCount = Object.keys(validationErrors).length;
+  const hasAdClient = Boolean(SITE_CONFIG.adsense.clientId.trim());
+  const hasLeftAd = hasAdClient && Boolean(SITE_CONFIG.adsense.slots.editorLeft.trim());
+  const hasRightAd = hasAdClient && Boolean(SITE_CONFIG.adsense.slots.editorRight.trim());
 
   return (
     <div className="flex flex-col min-h-screen lg:min-h-0">
@@ -403,11 +408,28 @@ export function InvoiceEditor({
           id="editor-panel-edit"
           role="tabpanel"
           aria-labelledby="editor-tab-edit"
-          className={`bg-[#F6F7F8] px-3 sm:px-6 py-4 sm:py-6 no-print ${
+          className={`@container bg-[#F6F7F8] px-3 sm:px-6 py-4 sm:py-6 no-print ${
             mobileTab === 'preview' ? 'hidden' : 'block'
           }`}
         >
-          <div className="max-w-3xl mx-auto space-y-4 sm:space-y-5">
+          <div
+            data-editor-stage="true"
+            className="flex items-start justify-center gap-4 @[1260px]:gap-6"
+          >
+            {hasLeftAd && (
+              <div
+                data-ad-rail="left"
+                className="hidden @[1020px]:block w-[160px] @[1260px]:w-[200px] shrink-0 sticky top-20"
+              >
+                <AdSlot
+                  slotId={SITE_CONFIG.adsense.slots.editorLeft}
+                  format="vertical"
+                  className="my-0"
+                />
+              </div>
+            )}
+
+            <div className="flex-1 min-w-0 max-w-3xl space-y-4 sm:space-y-5">
           {errorCount > 0 && (
             <div
               role="alert"
@@ -1517,6 +1539,20 @@ export function InvoiceEditor({
               </button>
             </div>
           </section>
+            </div>
+
+            {hasRightAd && (
+              <div
+                data-ad-rail="right"
+                className="hidden @[1020px]:block w-[160px] @[1260px]:w-[200px] shrink-0 sticky top-20"
+              >
+                <AdSlot
+                  slotId={SITE_CONFIG.adsense.slots.editorRight}
+                  format="vertical"
+                  className="my-0"
+                />
+              </div>
+            )}
           </div>
         </div>
 
