@@ -9,7 +9,15 @@ import type {
   NavView,
   PersistedState,
 } from './types/invoice';
-import { PAGE_SEO, SITE_CONFIG, type AppRoute, type InfoRoute, type StaticRoute } from './config/site';
+import {
+  OG_IMAGE_URL,
+  PAGE_SEO,
+  SITE_CONFIG,
+  SITE_URL,
+  type AppRoute,
+  type InfoRoute,
+  type StaticRoute,
+} from './config/site';
 import { createInitialState } from './data/seed';
 import {
   buildInvoicesCsv,
@@ -87,9 +95,9 @@ function readDesktopSidebarPref(): boolean {
   }
 }
 
-export default function App() {
+export default function App({ initialRoute }: { initialRoute?: AppRoute } = {}) {
   const [state, setState] = useState<PersistedState>(() => loadPersistedState());
-  const [route, setRoute] = useState<AppRoute>(() => readAppRoute());
+  const [route, setRoute] = useState<AppRoute>(() => initialRoute ?? readAppRoute());
   const [activeView, setActiveView] = useState<NavView>('editor');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState<boolean>(() =>
@@ -154,15 +162,16 @@ export default function App() {
       return;
     }
     const meta = PAGE_SEO[route as StaticRoute];
-    const baseUrl = SITE_CONFIG.url || window.location.origin;
-    const canonicalUrl = `${baseUrl}${route === '/' ? '/' : route}`;
+    const canonicalUrl = `${SITE_URL}${route === '/' ? '/' : route}`;
     document.title = meta.title;
     upsertMeta('name', 'description', meta.description);
     upsertMeta('property', 'og:title', meta.title);
     upsertMeta('property', 'og:description', meta.description);
     upsertMeta('property', 'og:url', canonicalUrl);
+    upsertMeta('property', 'og:image', OG_IMAGE_URL);
     upsertMeta('name', 'twitter:title', meta.title);
     upsertMeta('name', 'twitter:description', meta.description);
+    upsertMeta('name', 'twitter:image', OG_IMAGE_URL);
 
     let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) {

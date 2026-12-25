@@ -139,7 +139,7 @@ export function SeoContentSection({ onNavigate }: SeoContentSectionProps) {
                   <span className="w-10 h-10 rounded-xl bg-[#EDF4F1] text-[#0F4C3A] border border-[#D8E7E1] flex items-center justify-center shrink-0">
                     <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
                   </span>
-                  <span className="font-mono text-xs font-medium text-slate-400 tabular-nums whitespace-nowrap">
+                  <span className="font-mono text-xs font-medium text-slate-500 tabular-nums whitespace-nowrap">
                     STEP {num}
                   </span>
                 </div>
@@ -331,7 +331,7 @@ export function SeoContentSection({ onNavigate }: SeoContentSectionProps) {
               className="md:col-span-6 lg:col-span-7 grid grid-cols-2 gap-8 md:flex md:justify-end md:gap-16"
             >
               <div className="space-y-3">
-                <p className="font-mono text-[11px] font-medium tracking-wider uppercase text-slate-400">
+                <p className="font-mono text-[11px] font-medium tracking-wider uppercase text-slate-600">
                   Pages
                 </p>
                 <ul className="space-y-2.5">
@@ -350,7 +350,7 @@ export function SeoContentSection({ onNavigate }: SeoContentSectionProps) {
               </div>
 
               <div className="space-y-3">
-                <p className="font-mono text-[11px] font-medium tracking-wider uppercase text-slate-400">
+                <p className="font-mono text-[11px] font-medium tracking-wider uppercase text-slate-600">
                   Legal
                 </p>
                 <ul className="space-y-2.5">

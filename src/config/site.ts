@@ -14,10 +14,13 @@ export interface PageSeoMeta {
   description: string;
 }
 
+export const SITE_URL = 'https://invoiceonline.vercel.app';
+export const OG_IMAGE_URL = `${SITE_URL}/og-image.png`;
+
 export const SITE_CONFIG = {
   brandName: 'InvoiceOnline',
-  domain: '',
-  url: '',
+  domain: 'invoiceonline.vercel.app',
+  url: SITE_URL,
   contactEmail: '',
   lastUpdated: 'December 23, 2026',
   // EmailJS contact form — leave empty until configured.

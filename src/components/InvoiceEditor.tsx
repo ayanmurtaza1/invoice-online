@@ -118,7 +118,7 @@ function SectionHeader({ step, icon, title, right }: SectionHeaderProps) {
         <span className={sectionIconClass} aria-hidden="true">
           {icon}
         </span>
-        <span className="font-mono text-[11px] font-medium text-slate-400 tabular-nums">
+        <span className="font-mono text-[11px] font-medium text-slate-500 tabular-nums">
           {step}
         </span>
         <span className="truncate">{title}</span>
@@ -355,9 +355,11 @@ export function InvoiceEditor({
           className="flex items-center gap-1.5 p-1 mt-3 bg-slate-100 border border-slate-200/80 rounded-xl w-full max-w-sm"
         >
           <button
+            id="editor-tab-edit"
             type="button"
             role="tab"
             aria-selected={mobileTab === 'edit'}
+            aria-controls="editor-panel-edit"
             onClick={() => switchTab('edit')}
             className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold rounded-lg transition-all whitespace-nowrap cursor-pointer ${
               mobileTab === 'edit'
@@ -369,9 +371,11 @@ export function InvoiceEditor({
             <span>Edit Details</span>
           </button>
           <button
+            id="editor-tab-preview"
             type="button"
             role="tab"
             aria-selected={mobileTab === 'preview'}
+            aria-controls="editor-panel-preview"
             onClick={() => switchTab('preview')}
             className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold rounded-lg transition-all whitespace-nowrap tabular-nums cursor-pointer ${
               mobileTab === 'preview'
@@ -396,6 +400,9 @@ export function InvoiceEditor({
       <div className="flex-1 min-h-0">
         {/* Form Editor */}
         <div
+          id="editor-panel-edit"
+          role="tabpanel"
+          aria-labelledby="editor-tab-edit"
           className={`bg-[#F6F7F8] px-3 sm:px-6 py-4 sm:py-6 no-print ${
             mobileTab === 'preview' ? 'hidden' : 'block'
           }`}
@@ -523,7 +530,7 @@ export function InvoiceEditor({
               icon={<FileText className="w-3.5 h-3.5" />}
               title="Invoice details"
               right={
-                <span className="hidden sm:inline text-[11px] text-slate-400">
+                <span className="hidden sm:inline text-[11px] text-slate-500">
                   <span className="text-rose-600 font-semibold">*</span> required
                 </span>
               }
@@ -1515,6 +1522,9 @@ export function InvoiceEditor({
 
         {/* Live Paper Preview (always available for print) */}
         <div
+          id="editor-panel-preview"
+          role="tabpanel"
+          aria-labelledby="editor-tab-preview"
           className={`bg-[#F1F3F5] px-4 sm:px-8 py-6 sm:py-8 min-h-[calc(100vh-120px)] ${
             mobileTab === 'edit' ? 'hidden print:block' : 'block'
           }`}

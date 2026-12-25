@@ -134,7 +134,7 @@ export function Sidebar({
               {countText !== null && (
                 <span
                   className={`font-mono text-xs tabular-nums ${
-                    isActive ? 'text-[#0F4C3A]/80' : 'text-slate-400'
+                    isActive ? 'text-[#0F4C3A]/85' : 'text-slate-500'
                   }`}
                 >
                   {countText}

@@ -218,7 +218,7 @@ export function SiteFooter({ currentRoute, onNavigate }: SiteChromeProps) {
             className="md:col-span-6 lg:col-span-7 grid grid-cols-2 gap-8 md:flex md:justify-end md:gap-16"
           >
             <div className="space-y-3">
-              <p className="font-mono text-[11px] font-medium tracking-wider uppercase text-slate-400">
+              <p className="font-mono text-[11px] font-medium tracking-wider uppercase text-slate-600">
                 Pages
               </p>
               <ul className="space-y-2.5">
@@ -245,7 +245,7 @@ export function SiteFooter({ currentRoute, onNavigate }: SiteChromeProps) {
             </div>
 
             <div className="space-y-3">
-              <p className="font-mono text-[11px] font-medium tracking-wider uppercase text-slate-400">
+              <p className="font-mono text-[11px] font-medium tracking-wider uppercase text-slate-600">
                 Legal
               </p>
               <ul className="space-y-2.5">

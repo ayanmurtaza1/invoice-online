@@ -7,7 +7,7 @@ import {
   type GuideArticle,
   type GuideCategory,
 } from '../data/guides';
-import { PAGE_SEO, SITE_CONFIG, type AppRoute } from '../config/site';
+import { OG_IMAGE_URL, PAGE_SEO, SITE_CONFIG, SITE_URL, type AppRoute } from '../config/site';
 import { trackPageView } from '../utils/analytics';
 import { SiteFooter, SiteHeader } from './SiteChrome';
 
@@ -62,7 +62,7 @@ export function GuidesPage({ route, onNavigate }: GuidesPageProps) {
 
   // Dynamic per-guide SEO metadata + Schema.org JSON-LD (Article + BreadcrumbList)
   useEffect(() => {
-    const baseUrl = SITE_CONFIG.url || window.location.origin;
+    const baseUrl = SITE_URL;
 
     if (activeArticle) {
       const url = `${baseUrl}/guides/${activeArticle.slug}`;
@@ -72,8 +72,10 @@ export function GuidesPage({ route, onNavigate }: GuidesPageProps) {
       upsertMeta('property', 'og:title', activeArticle.metaTitle);
       upsertMeta('property', 'og:description', activeArticle.metaDescription);
       upsertMeta('property', 'og:url', url);
+      upsertMeta('property', 'og:image', OG_IMAGE_URL);
       upsertMeta('name', 'twitter:title', activeArticle.metaTitle);
       upsertMeta('name', 'twitter:description', activeArticle.metaDescription);
+      upsertMeta('name', 'twitter:image', OG_IMAGE_URL);
       setCanonical(url);
       trackPageView(`/guides/${activeArticle.slug}`, activeArticle.metaTitle);
 
@@ -118,8 +120,10 @@ export function GuidesPage({ route, onNavigate }: GuidesPageProps) {
       upsertMeta('property', 'og:title', meta.title);
       upsertMeta('property', 'og:description', meta.description);
       upsertMeta('property', 'og:url', url);
+      upsertMeta('property', 'og:image', OG_IMAGE_URL);
       upsertMeta('name', 'twitter:title', meta.title);
       upsertMeta('name', 'twitter:description', meta.description);
+      upsertMeta('name', 'twitter:image', OG_IMAGE_URL);
       setCanonical(url);
 
       const schema = {
